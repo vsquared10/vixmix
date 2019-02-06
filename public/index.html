@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+  <head>
+    <meta charset="utf-8">
+    <title>poolside.fm clone</title>
+    <link rel='stylesheet' href='styles/main.css'>
+  </head>
+  <body onload="SoundCloudAPI.loadTracks()">
+    <div class='ui container col'>
+      <div class='sidebar'>
+        <img id='logo' src='images/TheTrap Logo.png' alt='TrapFM'>
+        <img id='playToggle' src='images/Play.png' alt='playToggle' onclick=UI.playPause()>
+        <img id='separator' src='images/Seperator.png' alt='separator'>
+        <div class='track'>
+          <h1 id='track_info'>PRESS PLAY!</h1>
+        </div>
+        <div class='changeTrack'>
+          <img id='back' src='images/Backward.png' alt='back' onclick=UI.back()>
+          <img id='skip' src='images/Forward.png' alt='skip' onclick=UI.skip()>
+        </div>
+        <div class='socials'>
+          <a href="http://soundcloud.com/victor-vulovic/likes" target='_blank'>
+            <img src="images/powered_by_SC_large_white.png" alt="soundcloud">
+          </a>
+          <h1>DESIGN CREDITS<br>-<br>
+            <a href="http://twitter.com/marty" target='_blank'>@MARTY & </a>
+            <a href="http://twitter.com/grantmac_" target='_blank'>@GRANTMAC_</a>
+            <br>-<br>
+            <a href="https://kaanbeyhan.com/" target='_blank'>Kaan Beyhan</a>
+          </h1>
+        </div>
+      </div>
+      <div class='visualizer'>
+      </div>
+    </div>
+    <script src="https://connect.soundcloud.com/sdk/sdk-3.3.0.js"></script>
+    <script src='src/main.js'></script>
+  </body>
+</html>
