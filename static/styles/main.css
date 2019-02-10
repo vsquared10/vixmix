@@ -1,6 +1,6 @@
 @font-face {
      font-family: DharmaGothicC-BoldItalic;
-     src: url('DharmaGothicC-BoldItalic.otf');
+     src: url('../03/Fonts/Dharma Gothic C/DharmaGothicC-BoldItalic.otf');
 }
 
 html, body {
@@ -23,8 +23,8 @@ html, body {
   margin-right: -50%;
   transform: translate(-50%, -50%);
   display: flex;
-  height: 631px;
-  width: 631px;
+  height: 400px;
+  width: 400px;
   align-items: center;
   justify-content: center;
 }
@@ -42,6 +42,163 @@ html, body {
   background-size: 100%;
   z-index: -1;
   position: absolute;
+}
+
+.album_art {
+  background-image: url('../03/3x/13_Album_Cover@3x.png');
+  z-index: -1;
+  position: absolute;
+  border-radius: 50%;
+  width: 33%;
+  height: 33%;
+  background-size: 100%;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.play_controls {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 90%;
+  height: 90%;
+  z-index: -1;
+}
+
+/* Make it a marquee */
+.marquee {
+    margin: 0 auto;
+    white-space: nowrap;
+    overflow: hidden;
+    box-sizing: border-box;
+    position: absolute;
+    text-align: center;
+}
+
+.marquee span {
+    display: inline-block;
+    padding-left: 100%;
+    text-indent: 5px;
+    animation: marquee 10s linear infinite;
+    animation-delay: 2s;
+}
+
+.marquee a {
+  text-decoration: none;
+  color: inherit;
+}
+
+.marquee span:hover {
+    animation-play-state: paused
+}
+
+/* Make it move */
+@keyframes marquee {
+    0%   { transform: translate(0, 0); }
+    100% { transform: translate(-100%, 0); }
+}
+
+.time {
+  font-family: DharmaGothicC-BoldItalic;
+  font-size: 20pt;
+  color: #8E8E8E
+}
+
+#remaining {
+  position: absolute;
+  right: 53%;
+  top: 0.7%;
+  transform: rotate(-7deg);
+}
+
+#progressed {
+  position: absolute;
+  right: 53.5%;
+  bottom: -0.3%;
+  transform: rotate(7.5deg);
+}
+
+#track {
+  font-size: 50pt;
+  font-family: DharmaGothicC-BoldItalic;
+  color: #616161;
+  top: 11%;
+  width: 43%;
+  height: 15%;
+  filter: opacity(75%);
+}
+
+#artist {
+  font-size: 20pt;
+  font-family: DharmaGothicC-BoldItalic;
+  color: #FBFBFB;
+  top: 27%;
+  width: 40%;
+  height: 6%;
+}
+
+#rewind {
+  position: absolute;
+  left: 18.5%;
+  top: 48.5%;
+  z-index: -1;
+  background-image: url('../03/3x/12_Previous@3x.png');
+  width: 4%;
+  height: 10%;
+  background-size: 100%;
+  background-repeat: no-repeat;
+}
+
+#play {
+  position: absolute;
+  left: 51%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  z-index: -1;
+  background-image: url('../03/3x/10_Play@3x.png');
+  width: 9%;
+  height: 9.5%;
+  background-size: 100%;
+  background-repeat: no-repeat;
+}
+
+#pause {
+    position: absolute;
+    left: 51%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    z-index: -1;
+    background-image: url('../03/3x/10_Pause@3x.png');
+    width: 9%;
+    height: 9.5%;
+    background-size: 100%;
+    background-repeat: no-repeat;
+}
+
+#skip {
+  position: absolute;
+  right: 18.5%;
+  top: 48.5%;
+  z-index: -1;
+  background-image: url('../03/3x/11_Next@3x.png');
+  width: 4%;
+  height: 10%;
+  background-size: 100%;
+  background-repeat: no-repeat;
+}
+
+#heart {
+  position: absolute;
+  background-image: url('../03/3x/17_Like@3x.png');
+  background-size: 100%;
+  background-repeat: no-repeat;
+  left: 47.7%;
+  bottom: 10%;
+  width: 5%;
+  height: 5%;
+  filter: opacity(75%);
 }
 
 #outer_oval {
