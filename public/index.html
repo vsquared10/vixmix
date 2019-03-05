@@ -2,38 +2,55 @@
 <html lang="en" dir="ltr">
   <head>
     <meta charset="utf-8">
-    <title>poolside.fm clone</title>
-    <link rel='stylesheet' href='styles/main.css'>
+    <title>radd.io</title>
+    <link rel="stylesheet" href="static/styles/main.css">
   </head>
-  <body onload="SoundCloudAPI.loadTracks()">
-    <div class='ui container col'>
-      <div class='sidebar'>
-        <img id='logo' src='images/TheTrap Logo.png' alt='TrapFM'>
-        <img id='playToggle' src='images/Play.png' alt='playToggle' onclick=UI.playPause()>
-        <img id='separator' src='images/Seperator.png' alt='separator'>
-        <div class='track'>
-          <h1 id='track_info'>PRESS PLAY!</h1>
-        </div>
-        <div class='changeTrack'>
-          <img id='back' src='images/Backward.png' alt='back' onclick=UI.back()>
-          <img id='skip' src='images/Forward.png' alt='skip' onclick=UI.skip()>
-        </div>
-        <div class='socials'>
-          <a href="http://soundcloud.com/victor-vulovic/likes" target='_blank'>
-            <img src="images/powered_by_SC_large_white.png" alt="soundcloud">
-          </a>
-          <h1>DESIGN CREDITS<br>-<br>
-            <a href="http://twitter.com/marty" target='_blank'>@MARTY & </a>
-            <a href="http://twitter.com/grantmac_" target='_blank'>@GRANTMAC_</a>
-            <br>-<br>
-            <a href="https://kaanbeyhan.com/" target='_blank'>Kaan Beyhan</a>
-          </h1>
-        </div>
+  <body>
+    <div class="bg"></div>
+    <canvas id="renderer"></canvas>
+    <div class="track_controller">
+      <div class="oval" id="outer_oval"></div>
+      <div class="time" id="remaining">-0:00</div>
+      <div class="time" id="progressed">0:00</div>
+      <div class="mood_tab" id="happy">
+        <div class="pie"><span>HAPPY</span></div>
       </div>
-      <div class='visualizer'>
+      <div class="mood_tab" id="rage">
+        <div class="pie"><span>RAGE</span></div>
       </div>
+      <div class="mood_tab" id="energetic">
+        <div class="pie"><span>ENERGETIC</span></div>
+      </div>
+      <div class="mood_tab" id="chill">
+        <div class="pie"><span>CHILL</span></div>
+      </div>
+      <div class="mood_tab" id="sexy">
+        <div class="pie"><span>SEXY</span></div>
+      </div>
+      <div class="mood_tab" id="bummed">
+        <div class="pie"><span>BUMMED</span></div>
+      </div>
+      <div class="progress" id="progress_bar">
+        <div class="pie"></div>
+      </div>
+      <div class="oval" id="inner_oval"></div>
+      <div class="album_art"></div>
+      <p class="marquee" id="track">
+        <span><a id="track_link" href="track url" target="_blank">PRESS PLAY</a></span>
+      </p>
+      <p class="marquee" id="artist">
+        <span><a id="artist_link" href="artist url" target="_blank">~~~</a></span>
+      </p>
+      <div id="rewind"></div>
+      <div class="play"></div>
+      <div id="skip"></div>
+      <div class="heart"></div>
     </div>
     <script src="https://connect.soundcloud.com/sdk/sdk-3.3.0.js"></script>
-    <script src='src/main.js'></script>
+    <script src="https://code.jquery.com/jquery-3.2.1.min.js"
+            integrity="sha256-hwg4gsxgFZhOsEEamdOYGBf13FyQuiTwlAQgxVSNgt4="
+            crossorigin="anonymous">
+    </script>
+    <script src="src/main.js"></script>
   </body>
 </html>

@@ -1,271 +1,231 @@
-// /* 2. Query SoundCloud API */
+$(document).ready(() => {
 
-var SoundCloudAPI = {};
+  SoundCloudAPI.loadTracks();
 
-SoundCloudAPI.init = function () {
-  SC.initialize({
-    client_id: '4vW3w2cjmyP60Zw4VGgK8ARmA6Qe0xfv'
+  $('.play').on('click', () => {
+    audio.paused ? vizPlay() : audio.pause();
+    $('.play, .pause').toggleClass("play pause");
   });
-};
 
-// SoundCloudAPI.sourceTracks = function() {
-//   return SC.get('/users/114311432/favorites', {limit: 100}).then(function(data) {
-//     console.log(data);
-//     return data;
-//   });
-//   var tracks = data._result.collection;
-//   console.log(data["_result"]["collection"]);
-// }
+  $(document).on('keyup', (e) => {
+    if(e.which === 13 || e.which === 32) {
+      audio.paused ? vizPlay() : audio.pause();
+      $('.play, .pause').toggleClass("play pause");
+    };
+  });
+
+  $("#skip").on('click', () => {
+    playerControls("skip");
+  });
+
+  $(document).on('keyup', (e) => {
+    if(e.which === 39) {
+      playerControls("skip");
+    };
+  });
+
+  $("#rewind").on('click', () => {
+    playerControls("back");
+  });
+
+  $(document).on('keyup', (e) => {
+    if(e.which === 37) {
+      playerControls("back");
+    };
+  });
+
+  $('.heart').on('click', () => {
+    $('.heart, .hearted').toggleClass("heart hearted");
+  });
+
+  $('.mood_tab').on('click', (e) => {
+    alert(e.currentTarget.id + " playlist load.");
+  });
+
+  // $('.progress').on('click', (e) => {
+  //   alert(`${e.pageX}, ${e.pageY}`);
+  // });
+
+  $("audio").on('ended', function() {
+    playerControls("skip");
+  });
+
+});
+
+var canvas, ctx, center_x, center_y, radius, bars,
+    x_end, y_end, bar_height, bar_width,
+    frequency_array;
+const apiKey = "4vW3w2cjmyP60Zw4VGgK8ARmA6Qe0xfv";
+const urlString = "/stream?client_id=";
+let last;
+let prev;
+
+bars = 400;
+bar_width = 2;
+
+audio = new Audio();
+audio.setAttribute("ontimeupdate", "udpateProgress()");
+audio.setAttribute("crossorigin", "anonymous");
+document.body.appendChild(audio);
 
 
-function randomChoice(arr) {
-    return arr[Math.floor(arr.length * Math.random())];
+function vizPlay(){
+    context = new (window.AudioContext || window.webkitAudioContext)();
+    analyser = context.createAnalyser();
+
+    source = context.createMediaElementSource(audio);
+    source.connect(analyser);
+    analyser.connect(context.destination);
+
+
+    frequency_array = new Uint8Array(analyser.frequencyBinCount);
+
+    audio.play();
+    animationLooper();
 }
 
-SoundCloudAPI.loadTracks = function() {
-  // stream playlist id 124789258
-  SoundCloudAPI.init();
-  tracks = SC.get('/users/114311432/favorites', {limit: 100});
-  return tracks;
+function animationLooper(){
+
+    // set to the size of device
+    canvas = document.getElementById("renderer");
+    bgSize = document.getElementsByClassName("bg")[0];
+    canvas.width = bgSize.clientWidth;
+    canvas.height = bgSize.clientHeight;
+    ctx = canvas.getContext("2d");
+
+    // find the center of the window
+    center_x = canvas.width / 2;
+    center_y = canvas.height / 2;
+    radius = 200;
+
+    //draw a circle
+    ctx.beginPath();
+    ctx.arc(center_x,center_y,radius,0,2*Math.PI);
+    ctx.stroke();
+
+    analyser.getByteFrequencyData(frequency_array);
+    for(var i = 0; i < bars; i++){
+
+        //divide a circle into equal parts
+        rads = Math.PI * 2 / bars;
+
+        bar_height = frequency_array[i]*0.7;
+
+        // set coordinates
+        x = center_x + Math.cos(rads * i) * (radius);
+	      y = center_y + Math.sin(rads * i) * (radius);
+        x_end = center_x + Math.cos(rads * i)*(radius + bar_height);
+        y_end = center_y + Math.sin(rads * i)*(radius + bar_height);
+
+        //draw a bar
+        drawBar(x, y, x_end, y_end, bar_width,frequency_array[i]);
+
+    }
+    window.requestAnimationFrame(animationLooper);
+}
+
+// for drawing a bar
+function drawBar(x1, y1, x2, y2, width, frequency){
+
+    var lineColor = "rgb(" + frequency + ", " + frequency + ", " + 205 + ")";
+
+    ctx.strokeStyle = lineColor;
+    ctx.lineWidth = width;
+    ctx.beginPath();
+    ctx.moveTo(x1,y1);
+    ctx.lineTo(x2,y2);
+    ctx.stroke();
+}
+
+
+function playerControls(command) {
+  switch(command) {
+    case "skip":
+      loadMetaData(tracks);
+      audio.play();
+      break;
+    case "back":
+      loadMetaData(tracks, idx=last);
+      audio.play();
+      break;
+    default:
+      break;
+  }
 };
 
-var UI = {};
-
-// UI.EnterPress = function() {
-//   document.querySelector(".input-search").addEventListener('keyup', function(e) {
-//     var input = document.querySelector("input").value;
-//     if(e.which === 13) {
-//       SoundCloudAPI.getTrack(input);
-//     };
-//   });
-// };
-var stream;
-let playing = false;
-var count = 0;
-let last;
-
-// SoundCloudAPI.StreamTrack = function(id) {
-//   SC.stream(`/tracks/${id}`).then(function(player){
-//     stream = player;
-//     stream.play().then(function(){
-//       console.log('Playback started!');
-//     }).catch(function(e){
-//       console.error('Playback rejected. Try calling play() from a user interaction.', e);
-//     });
-//     stream.on('finish', function() {
-//       UI.skip();
-//     });
-//   });
-// };
-
-UI.playPause = function() {
-  var play = 'images/Play.png'
-  var pause = 'images/Pause.png';
-  var imgElem = document.getElementById("playToggle");
-  if (count === 0) {
-    tr = randomChoice(tracks._result);
-    // SoundCloudAPI.StreamTrack(tr);
-    SC.stream(`/tracks/${tr.id}`).then(function(player){
-      stream = player;
-      stream.play().then(function(){
-        console.log('Playback started!');
-      }).catch(function(e){
-        console.error('Playback rejected. Try calling play() from a user interaction.', e);
-      });
-      stream.on('finish', function() {
-        UI.skip();
-      });
-    });
-    playing = true;
-    title = tr.title;
-    artist = tr.user.username;
-    content = document.getElementById('track_info');
-    content.innerHTML = `${artist} - ${title}`;
-    count +=1;
-    imgElem.src = pause;
-  }
-  if (playing === true) {
-    pauseTrack();
-    imgElem.src = play;
-  } else {
-    playTrack();
-    imgElem.src = pause;
+function udpateProgress(audioElement) {
+  progElem = document.getElementById('progressed');
+  remElem = document.getElementById('remaining');
+  let player = document.getElementsByTagName('audio')[0];
+  let prog = player.currentTime;
+  let dur = player.duration;
+  let rem = dur - prog;
+  let ratio = prog / dur;
+  let degrees = ratio * 180;
+  let css = {
+    '-webkit-transform':`rotate(${degrees}deg)`,
+    '-moz-transform':`rotate(${degrees}deg)`,
+    '-o-transform':`rotate(${degrees}deg)`,
+    'transform':`rotate(${degrees}deg)`,
   };
-  // SoundCloudAPI.play(tr.id);
+  $('#progress_bar .pie:first').css(css);
+  progMins = Math.floor(prog/60);
+  progSecs = Math.floor(prog%60);
+  remMins = Math.floor(rem/60);
+  remSecs = Math.floor(rem%60);
+  if((isNaN(remSecs)) || (isNaN(remMins))) {
+    remElem.innerHTML = `-0:00`;
+  } else if(remSecs < 10) {
+    remElem.innerHTML = `-${remMins}:0${remSecs}`;
+  } else {
+    remElem.innerHTML = `-${remMins}:${remSecs}`;
+  };
+  if(progSecs < 10) {
+    progElem.innerHTML = `${progMins}:0${progSecs}`;
+  } else {
+    progElem.innerHTML = `${progMins}:${progSecs}`;
+  };
 };
 
-function playTrack() {
-  if(!playing) {
-    stream.play();
-    stream.on('finish', function() {
-      UI.skip();
-    });
-    playing = true;
+function randomChoice(arr) {
+  return arr[Math.floor(arr.length * Math.random())];
+};
+
+function loadMetaData(data, idx=undefined) {
+  (idx !== undefined) ? tr = data[idx] : tr = randomChoice(data);
+
+  last = tracks.indexOf(tr);
+  prev = tracks[last];
+  let title = tr.title;
+  let artist = tr.user.username;
+  let artist_url = tr.user.permalink_url;
+  let track_url = tr.permalink_url;
+  let albumArt = tr.artwork_url;
+  let artDisplay = document.getElementsByClassName("album_art");
+  let artistDisplay = document.getElementById("artist");
+  let trackDisplay = document.getElementById("track");
+  let artistUrlElement = document.getElementById("artist_link");
+  let trackUrlElement = document.getElementById("track_link");
+  artDisplay[0].style.backgroundImage = `url(${albumArt})`;
+  trackDisplay.children[0].children[0].innerHTML = title;
+  artistDisplay.children[0].children[0].innerHTML = artist;
+  artistUrlElement.href = artist_url;
+  trackUrlElement.href = track_url;
+  audio.src = tr.uri + urlString + apiKey;
+};
+
+var SoundCloudAPI = {
+
+  init() {
+    SC.initialize({client_id: apiKey});
+  },
+
+  async loadTracks() {
+    // stream playlist id 124789258
+    this.init();
+    tracks = await SC.get('/users/114311432/favorites', {limit: 100});
+    loadMetaData(tracks);
+    return tracks;
   }
+
 };
-
-function pauseTrack() {
-  if(stream) {
-    stream.pause();
-    playing = false;
-  }
-};
-
-UI.EnterPress = function() {
-  document.addEventListener('keyup', function(e) {
-    if(e.which === 13 || e.which === 32) {
-      UI.playPause();
-    };
-  });
-};
-
-UI.SkipShortcut = function() {
-  document.addEventListener('keyup', function(e) {
-    if(e.which === 39) {
-      UI.skip();
-    };
-  });
-};
-
-UI.BackShortcut = function() {
-  document.addEventListener('keyup', function(e) {
-    if(e.which === 37) {
-      UI.back();
-    };
-  });
-};
-
-UI.skip = function() {
-  tr = randomChoice(tracks._result);
-  last = tracks._result.indexOf(tr);
-  SC.stream(`/tracks/${tr.id}`).then(function(player){
-    stream = player;
-    stream.play().then(function(){
-      console.log('Playback started!');
-    }).catch(function(e){
-      console.error('Playback rejected. Try calling play() from a user interaction.', e);
-    });
-    stream.on('finish', function() {
-      UI.skip();
-    });
-  });
-  playing = true;
-  title = tr.title;
-  artist = tr.user.username;
-  content = document.getElementById('track_info');
-  content.innerHTML = `${artist} - ${title}`;
-};
-
-UI.back = function() {
-  prev = tracks._result[last];
-  SC.stream(`/tracks/${prev.id}`).then(function(player){
-    stream = player;
-    stream.play().then(function(){
-      console.log('Playback started!');
-    }).catch(function(e){
-      console.error('Playback rejected. Try calling play() from a user interaction.', e);
-    });
-    stream.on('finish', function() {
-      UI.skip();
-    });
-  });
-  playing = true;
-  title = prev.title;
-  artist = tr.user.username;
-  content = document.getElementById('track_info');
-  content.innerHTML = `${artist} - ${title}`;
-};
-// SoundCloudAPI.getTrack = function(inputValue) {
-//
-//   SC.get('/tracks', {
-//     q: inputValue
-//   }).then(function(tracks) {
-//     console.log(tracks);
-//     SoundCloudAPI.renderTracks(tracks);
-//   });
-// };
-//
-
-// SoundCloudAPI.init();
-// const tracks = SC.get('/users/'+pl, {limit: 100});
-
-// const tracks = SC.get('/users/114311432/favorites', {limit: 100});
-// console.log(tracks);
-// var trackRes = tracks._result;
-// var trackId = randomChoice(tracks._result);
-UI.EnterPress();
-UI.SkipShortcut();
-UI.BackShortcut();
-//
-// SoundCloudAPI.renderTracks = function(tracks) {
-//   var uiCards = document.querySelector('.ui.cards');
-//   uiCards.innerHTML = '';
-//   tracks.forEach(function(track) {
-//     console.log(track)
-//     var card = document.createElement("div");
-//     card.classList.add('card');
-//
-//     var imageDiv = document.createElement("div");
-//     imageDiv.classList.add("image");
-//
-//     var image_img = document.createElement("img");
-//     image_img.classList.add("image_img");
-//     image_img.src = track.artwork_url || 'https://picsum.photos/100/100/?random';
-//
-//     var content = document.createElement("div");
-//     content.classList.add("content");
-//
-//     var header = document.createElement("div");
-//     header.classList.add("header");
-//     header.innerHTML = `<a href="${track.permalink_url}" target="_blank">${track.title}</a>`;
-//
-//     var button = document.createElement("div");
-//     button.classList.add("ui", "bottom", "attached", "button", "js-button");
-//
-//     var icon = document.createElement("i");
-//     icon.classList.add("add", "icon");
-//
-//     var buttonText = document.createElement("span");
-//     buttonText.innerHTML = "Add to playlist";
-//
-//     card.appendChild(imageDiv);
-//     imageDiv.appendChild(image_img);
-//     content.appendChild(header);
-//     card.appendChild(content);
-//     button.appendChild(icon);
-//     button.appendChild(buttonText);
-//     button.addEventListener("click", function() {
-//       SoundCloudAPI.getEmbed(track.permalink_url);
-//     });
-//     card.appendChild(button);
-//
-//     var searchResults = document.querySelector(".js-search-results");
-//     searchResults.appendChild(card);
-//   });
-// };
-
-// /* 3. Display the cards */
-//
-//
-//
-// /* 4. Add to playlist and play */
-// SoundCloudAPI.getEmbed = function(trackURL) {
-//   SC.oEmbed(trackURL, {
-//     auto_play: true
-//   }).then(function(embed){
-//     console.log('oEmbed response: ', embed);
-//
-//     var sideBar = document.querySelector('.js-playlist');
-//
-//     var box = document.createElement('div');
-//     box.innerHTML = embed.html;
-//
-//     sideBar.insertBefore(box, sideBar.firstChild);
-//
-//     localStorage.setItem('key', sideBar.innerHTML);
-//
-//   });
-// };
-//
-// var sideBar = document.querySelector('.js-playlist');
-// sideBar.innerHTML = localStorage.getItem('key')
