@@ -31,6 +31,10 @@ html, body {
     -webkit-animation-timing-function: linear; */
 }
 
+/* #oval_mask {
+
+} */
+
 .bg {
   background-image: url('../images/nicotine_by_senzune-dcpwehb.png');
   height: 100%;
@@ -38,6 +42,19 @@ html, body {
   position: absolute;
   z-index: -1;
   background-size: cover;
+}
+
+.holder{
+  width: 100%;
+  height: 100%;
+  position:relative;
+}
+
+#player {
+  height: 100%;
+  width: 100%;
+  position: absolute;
+  z-index: -1;
 }
 
 .track_controller {
@@ -91,20 +108,23 @@ html, body {
 
 /* Make it a marquee */
 .marquee {
-  margin: 0 auto;
+  margin: 30px auto;
   white-space: nowrap;
   overflow: hidden;
   box-sizing: border-box;
   position: absolute;
   text-align: center;
+  height: 340px;
+  width: 340px;
+  border-radius: 170px;
 }
 
 .marquee span {
   display: inline-block;
   padding-left: 100%;
-  text-indent: 5px;
+  /* text-indent: 5px; */
   animation: marquee 10s linear infinite;
-  animation-delay: 2s;
+  animation-delay: 0.5s;
   letter-spacing: 2px;
 }
 
@@ -113,9 +133,9 @@ html, body {
   color: inherit;
 }
 
-.marquee span:hover {
+/* .marquee span:hover {
   animation-play-state: paused
-}
+} */
 
 /* Make it move */
 @keyframes marquee {
@@ -151,24 +171,29 @@ html, body {
   bottom: 2%;
 }
 
-#track {
+#track_link {
   font-size: 50pt;
   font-family: DharmaGothicC-BoldItalic;
   color: #616161;
-  top: 11%;
-  width: 43%;
-  height: 15%;
   filter: opacity(75%);
+  /* border-radius: 170px; */
 }
 
-#artist {
+#artist_link {
   font-size: 20pt;
   font-family: DharmaGothicC-BoldItalic;
   color: #FBFBFB;
-  top: 27%;
-  width: 40%;
-  height: 6%;
+  height: 26px;
+  width: 298px;
+  top: 17%;
+  line-height: 1px;
+  /* border-top-right-radius: 26px;
+  border-top-left-radius: 26px; */
 }
+
+/* #artist span {
+  margin-top: 4px;
+} */
 
 #rewind {
   position: absolute;
@@ -183,7 +208,7 @@ html, body {
 
 .play {
   position: absolute;
-  left: 51%;
+  left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
   background-image: url('../03/3x/10_Play@3x.png');
@@ -195,7 +220,7 @@ html, body {
 
 .pause {
   position: absolute;
-  left: 51%;
+  left: 50%;
   top: 50%;
   transform: translate(-50%, -50%);
   background-image: url('../03/3x/10_Pause@3x.png');
@@ -222,7 +247,7 @@ html, body {
   background-size: 100%;
   background-repeat: no-repeat;
   left: 47.7%;
-  bottom: 10%;
+  bottom: 17%;
   width: 5%;
   height: 5%;
   filter: opacity(75%);
@@ -234,7 +259,7 @@ html, body {
   background-size: 100%;
   background-repeat: no-repeat;
   left: 47.7%;
-  bottom: 10%;
+  bottom: 17%;
   width: 5%;
   height: 5%;
   filter: opacity(75%);
@@ -266,16 +291,17 @@ html, body {
 }
 
 #happy span {
-  font-family: FlamaCondensed-Medium;
   position: absolute;
-  top: 3.6%;
-  margin: 0 auto;
-  right: 56%;
-  transform: rotate(-13deg);
-  letter-spacing: 2px;
-  font-size: 10px;
-  color: #FFFFFF;
+  top: 3.4%;
+  transform: rotate(-20deg);
+  background-image: url('../03/3x/2_Tab_Happy@3x.png');
+  background-size: 100%;
+  background-repeat: no-repeat;
+  left: 37.3%;
+  width: 7.5%;
+  height: 7.5%;
 }
+
 
 #rage {
   -webkit-transform:rotate(20deg);
@@ -293,15 +319,15 @@ html, body {
 }
 
 #rage span {
-  font-family: FlamaCondensed-Medium;
   position: absolute;
-  top: 3.6%;
-  margin: 0 auto;
-  right: 57.6%;
-  transform: rotate(-13.5deg);
-  letter-spacing: 2px;
-  font-size: 10px;
-  color: #FFFFFF;
+  top: 2.5%;
+  transform: rotate(-42deg);
+  background-image: url('../03/3x/3_Tab_Rage@3x.png');
+  background-size: 100%;
+  background-repeat: no-repeat;
+  left: 37.3%;
+  width: 6%;
+  height: 6%;
 }
 
 #energetic {
@@ -320,15 +346,15 @@ html, body {
 }
 
 #energetic span {
-  font-family: FlamaCondensed-Medium;
   position: absolute;
-  top: 2.9%;
-  margin: 0 auto;
-  right: 51%;
-  transform: rotate(-8deg);
-  letter-spacing: 2px;
-  font-size: 10px;
-  color: #FFFFFF;
+  top: -0.4%;
+  transform: rotate(-65deg);
+  background-image: url('../03/3x/4_Tab_Energetic@3x.png');
+  background-size: 100%;
+  background-repeat: no-repeat;
+  left: 38%;
+  width: 8%;
+  height: 11%;
 }
 
 #chill {
@@ -347,15 +373,15 @@ html, body {
 }
 
 #chill span {
-  font-family: FlamaCondensed-Medium;
   position: absolute;
-  top: 3.6%;
-  margin: 0 auto;
-  right: 56%;
-  transform: rotate(-13deg);
-  letter-spacing: 2px;
-  font-size: 10px;
-  color: #FFFFFF;
+  top: 1.6%;
+  transform: rotate(-88deg);
+  background-image: url('../03/3x/5_Tab_Chill@3x.png');
+  background-size: 100%;
+  background-repeat: no-repeat;
+  left: 37.9%;
+  width: 3.5%;
+  height: 8%;
 }
 
 #sexy {
@@ -374,15 +400,15 @@ html, body {
 }
 
 #sexy span {
-  font-family: FlamaCondensed-Medium;
   position: absolute;
-  top: 3.6%;
-  margin: 0 auto;
-  right: 56%;
-  transform: rotate(-13deg);
-  letter-spacing: 2px;
-  font-size: 10px;
-  color: #FFFFFF;
+  top: 1%;
+  transform: rotate(-108deg);
+  background-image: url('../03/3x/6_Tab_Sexy@3x.png');
+  background-size: 100%;
+  background-repeat: no-repeat;
+  left: 38.9%;
+  width: 2.5%;
+  height: 8%;
 }
 
 #bummed {
@@ -401,15 +427,15 @@ html, body {
 }
 
 #bummed span {
-  font-family: FlamaCondensed-Medium;
   position: absolute;
-  top: 3.6%;
-  margin: 0 auto;
-  right: 54%;
-  transform: rotate(-11.1deg);
-  letter-spacing: 2px;
-  font-size: 10px;
-  color: #FFFFFF;
+  top: -1.7%;
+  transform: rotate(-130.6deg);
+  background-image: url('../03/3x/7_Tab_Bummed@3x.png');
+  background-size: 100%;
+  background-repeat: no-repeat;
+  left: 39%;
+  width: 6%;
+  height: 11.3%;
 }
 
 #progress_bar {
