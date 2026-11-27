@@ -6,3 +6,9 @@ node_modules/
 dist/
 .superpowers/
 .DS_Store
+
+# Retail fonts: Dharma Gothic C (Flat-It) and Flama Condensed (Feliciano
+# Type) are commercial desktop licences that do not cover redistribution.
+# They stay on disk for reference and must never be tracked or shipped.
+*.otf
+*.ttf

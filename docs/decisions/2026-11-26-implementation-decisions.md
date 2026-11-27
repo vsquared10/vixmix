@@ -318,15 +318,35 @@ shows "STAR EATER" cut by the ring in exactly the same way.
 | Meyda's deprecated `ScriptProcessorNode` runs on the main thread from load; R3F renders at 60fps even when paused | Battery cost on a phone; a real optimisation pass, not a bug fix |
 | 1.20 MB / 342 KB gzip in one chunk | Three.js dominates; code-splitting is its own piece of work |
 
-## For Victor to decide
+## Decided by Victor, 2026-11-26
 
-**The 23 retail `.otf` files are still tracked in git** under
-`public/static/styles/`. `publicDir: false` keeps them out of every build, so
-nothing is served — but if this repository is ever made public they are still
-being distributed. That is a licensing question rather than a build question,
-and it is yours rather than the builder's. The same applies to the untracked
-originals under the gitignored `public/static/03/Fonts/`, which are the only
-copy and must not be deleted casually.
+**The retail fonts are untracked.** All 23 `.otf` files were removed from git
+tracking and `*.otf` / `*.ttf` added to `.gitignore`. Every one was verified
+byte-identical to a copy under the gitignored `public/static/03/Fonts/`
+before removal, so nothing was lost; the files remain on disk.
 
-**The footer carries only the 2017 credit.** The plan also called for a rebuild
-attribution. What that should say, if anything, is a wording decision.
+*Carried forward, not resolved:* 22 font blobs remain in git **history**.
+Untracking prevents future distribution but does not rewrite the past, so
+pushing this repository to a public remote would still publish them. Purging
+needs `git filter-repo --path-glob '*.otf' --invert-paths`, which rewrites
+every commit hash — a separate, deliberate decision that has not been taken.
+
+**The footer is a collaboration credit.** "a collab between Victor Vuleau &
+Kaan Beyhan", each name linking to that person's own portfolio
+(`victorvuleau.com`, `www.kaanbeyhan.com`). This replaces the 2017 "Created &
+Designed by" line, and resolves the plan's open question about adding a
+rebuild attribution: the credit names the collaboration rather than claiming
+authorship, so no separate rebuild line is needed.
+
+**The display type is halved again.** The mock-up's own proportions gave 44px
+and 16px; Victor halved both to 22px and 8px, because the oversized title is
+a feature of the 2017 design he dislikes. This is therefore a deliberate
+departure from the original rather than a fidelity fix — the first in the
+project — and spec §3's "no redesign" does not apply to a change the designer
+of record is asking for.
+
+*Flagged, not changed:* at 8px the artist line renders 10px tall, which is
+below comfortable reading size for a condensed face. And with the title now
+at 22px, NEXT VIDEO at 20px has become the most prominent text inside the
+wheel, which inverts the hierarchy. Both are one-line changes awaiting a
+decision.

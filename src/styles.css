@@ -262,20 +262,20 @@ body,
    WIDER and 1.15x taller at the same size, so carrying those point sizes
    across made the title roughly twice the width the design intends.
 
-   These are sized from the original mock-up instead: the title's cap height
-   there is about 9% of the wheel's diameter, i.e. ~36px on a 400px wheel, and
-   the artist line about 3.3%. Big Shoulders' cap is 0.808 of its font size,
-   which is where 44px and 16px come from. Stated in px because the
-   relationship is to the 400px wheel, not to a print measure. */
+   Matching the mock-up's own proportions gave 44px and 16px. Victor then
+   halved both: the oversized title is a feature of the 2017 design he
+   dislikes, so this is a deliberate departure from the original rather than a
+   fidelity fix. Stated in px because the relationship is to the 400px wheel,
+   not to a print measure. */
 #track_link {
-  font-size: 44px;
+  font-size: 22px;
   font-family: var(--display-font);
   color: #616161;
   filter: opacity(75%);
 }
 
 #artist_link {
-  font-size: 16px;
+  font-size: 8px;
   font-family: var(--display-font);
   color: #fbfbfb;
 }

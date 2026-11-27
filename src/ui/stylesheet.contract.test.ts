@@ -98,8 +98,8 @@ test('display type is sized for the replacement face, not the 2017 one', () => {
   // point sizes therefore produced type roughly twice as wide as the design.
   // These are px and deliberately not pt, so the relationship to the 400px
   // wheel is legible rather than hidden behind a unit conversion.
-  expect(css).toMatch(/#track_link\s*\{[^}]*font-size:\s*44px/s);
-  expect(css).toMatch(/#artist_link\s*\{[^}]*font-size:\s*16px/s);
+  expect(css).toMatch(/#track_link\s*\{[^}]*font-size:\s*22px/s);
+  expect(css).toMatch(/#artist_link\s*\{[^}]*font-size:\s*8px/s);
   expect(css).toMatch(/\.new_video\s*\{[^}]*font-size:\s*20px/s);
   // pt sizes would mean the 2017 values survived the font substitution.
   expect(css).not.toMatch(/#track_link\s*\{[^}]*font-size:\s*\d+pt/s);

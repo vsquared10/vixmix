@@ -56,10 +56,20 @@ also enforces two things that are easy to get wrong here:
   copied `keys.json` and all 23 retail `.otf` font files into `dist/` — a
   credential leak and a licensing violation, in a folder nobody would think to
   check. Every asset this app uses goes through the bundler instead.
-- **No `.otf` ships.** The 2017 faces (Dharma Gothic C, Flama Condensed) are
-  commercial desktop fonts whose licences do not cover web embedding. The
-  build ships Big Shoulders Display and Barlow Condensed instead, latin subset,
-  self-hosted.
+- **No `.otf` ships, and none is tracked.** The 2017 faces (Dharma Gothic C by
+  Flat-It, Flama Condensed by Feliciano Type) are commercial desktop fonts
+  whose licences cover neither web embedding nor redistribution. They were
+  removed from git tracking on 2026-11-26 and `*.otf` / `*.ttf` are
+  gitignored; the files remain on disk for reference under the gitignored
+  `public/static/03/Fonts/`, which is the only copy. The build ships Big
+  Shoulders Display and Barlow Condensed instead, latin subset, self-hosted.
+
+  **Still outstanding:** 22 font blobs remain in git *history* from commits
+  predating this change. Untracking stops future distribution but does not
+  rewrite the past, so pushing this repository to a public GitHub remote would
+  still publish them. Purging them needs a history rewrite
+  (`git filter-repo --path-glob '*.otf' --invert-paths`), which rewrites every
+  commit hash and is a deliberate, separate decision.
 
 ## Verifying a deploy
 
