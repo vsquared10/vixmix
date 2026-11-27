@@ -36,6 +36,27 @@
   --wheel-size: 400px;
   --display-font: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
   --ui-font: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+
+  /* ---- Type and placement knobs -------------------------------------
+     Tune these three and nothing else; every rule below reads them.
+
+     Why they exist rather than fixed values in the rules: the 2017 sizes
+     (50pt / 20pt) were set in Dharma Gothic C, which renders at 0.46x the
+     width of Big Shoulders Display at the same size. There is no conversion
+     that preserves both width and cap height across that substitution, so
+     the right size is a judgement call made by eye.
+
+     NEXT VIDEO is deliberately NOT a knob. It is derived from the title, so
+     tuning the title cannot leave it as the loudest text in the wheel. */
+  --title-size: 22px;
+  --artist-size: 8px;
+  --next-video-size: calc(var(--title-size) * 0.55);
+
+  /* How far above the wheel's centre the track metadata sits. Anchoring to
+     the centre rather than to the top edge means changing the type size
+     moves the text's size, not its position. ~90px on a 400px wheel matches
+     the original mock-up. */
+  --meta-rise: 90px;
 }
 
 html,
@@ -221,6 +242,14 @@ body,
   transform: translate(-50%, -50%);
 }
 
+/* The circular window the title scrolls through. The 340px box with a 170px
+   radius is what clips the text to the inner oval, exactly as the 2017 design
+   does — the mock-up shows the title cut by the ring in the same way.
+
+   The text is centred in the box and then lifted by --meta-rise, rather than
+   flowing from the top edge as it originally did. Anchored to the top, the
+   gap between the title and the album art changed every time the type size
+   changed; anchored to the centre, the size and the position are independent. */
 .marquee {
   margin: 30px auto;
   white-space: nowrap;
@@ -232,10 +261,14 @@ body,
   width: 340px;
   border-radius: 170px;
   pointer-events: none;
+  display: flex;
+  align-items: center;
+  padding-bottom: calc(var(--meta-rise) * 2);
 }
 
 .marquee span {
   display: inline-block;
+  flex: none;
   padding-left: 100%;
   animation: marquee 10s linear infinite;
   animation-delay: 0.5s;
@@ -268,14 +301,14 @@ body,
    fidelity fix. Stated in px because the relationship is to the 400px wheel,
    not to a print measure. */
 #track_link {
-  font-size: 22px;
+  font-size: var(--title-size);
   font-family: var(--display-font);
   color: #616161;
   filter: opacity(75%);
 }
 
 #artist_link {
-  font-size: 8px;
+  font-size: var(--artist-size);
   font-family: var(--display-font);
   color: #fbfbfb;
 }
@@ -363,10 +396,10 @@ body,
   bottom: 11%;
   left: 50%;
   transform: translateX(-50%);
-  /* 26pt in the condensed original was ~58px wide; the same point size in
-     Big Shoulders is ~126px, which is why it read as a banner rather than a
-     label. */
-  font-size: 20px;
+  /* Derived from --title-size so it can never outgrow the track metadata.
+     26pt in the condensed original was ~58px wide; the same point size in
+     Big Shoulders is ~126px, which is why it read as a banner. */
+  font-size: var(--next-video-size);
   font-family: var(--display-font);
   background: none;
   white-space: nowrap;
@@ -438,9 +471,6 @@ body,
     gap: 4px;
   }
 
-  .new_video {
-    font-size: 18px;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

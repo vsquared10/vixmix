@@ -345,8 +345,52 @@ departure from the original rather than a fidelity fix — the first in the
 project — and spec §3's "no redesign" does not apply to a change the designer
 of record is asking for.
 
-*Flagged, not changed:* at 8px the artist line renders 10px tall, which is
-below comfortable reading size for a condensed face. And with the title now
-at 22px, NEXT VIDEO at 20px has become the most prominent text inside the
-wheel, which inverts the hierarchy. Both are one-line changes awaiting a
-decision.
+**The type sizes are now knobs, and NEXT VIDEO is derived.** `--title-size`,
+`--artist-size` and `--meta-rise` sit together at the top of `src/styles.css`
+and are the only values to touch. `--next-video-size` is
+`calc(var(--title-size) * 0.55)` deliberately: when the two were independent,
+halving the title left NEXT VIDEO as the loudest text in the wheel. Tying it
+to the title makes that impossible.
+
+**The track metadata is anchored to the wheel's centre.** Victor's
+recollection was right — the 2017 CSS let the text flow from the top edge of
+the 340px marquee box, so the gap between the title and the album art moved
+every time the type size changed. It is now centred in the box and lifted by
+`--meta-rise`, which makes size and position independent. At the default 90px
+the title sits 99px above centre and the artist 75px, matching the mock-up's
+own proportions (~100px and ~75px).
+
+*Still open:* at 8px the artist line renders 10px tall, below comfortable
+reading size for a condensed face. Victor is tuning these by eye.
+
+## History purge, 2026-11-26
+
+Git history contained more third-party material than the fonts alone:
+
+| Removed from all history | Why |
+|---|---|
+| 23 `.otf` (Dharma Gothic C, Flama Condensed) | Commercial desktop licences; no redistribution right |
+| `LeP_History.mp3` (9.4 MB) | An audio track |
+| `nicotine_by_senzune-dcpwehb.png` (9.6 MB) | Third-party artwork — the filename is a DeviantArt pattern |
+| `fisherman.jpg` (561 KB) | Unknown provenance; already deleted in the working tree |
+| `powered_by_SC_large_white.png` | SoundCloud branding, for a service no longer in the product |
+
+Rewritten with `git filter-branch --index-filter` over all refs, then
+`refs/original` dropped, reflogs expired and `gc --prune=now --aggressive`.
+
+Two things worth recording. The **first pass missed four files**, because the
+duplicated `public/` and `static/` trees meant the same assets lived at
+different paths in different eras of the history; exact paths were not
+enough and the second pass used glob pathspecs. And the rewrite **could not
+run against a dirty tree**, so the five uncommitted files were copied out,
+restored afterwards and verified by checksum — all five matched.
+
+Result: zero matches for every pattern across all refs, the two licensed
+`woff2` files untouched, all 23 commits preserved, `git fsck` clean, build
+and tests passing. `.git` went from 21 MB to 340 KB.
+
+A full pre-rewrite backup — an all-refs bundle plus a tar of the working
+tree including the gitignored `03/` originals — is at
+`../vixmix-prepurge-backup-20261126/`. Every commit hash in this repository
+changed, which is harmless here (solo, no remote, no downstream clones) but
+would not be if that ever stops being true.

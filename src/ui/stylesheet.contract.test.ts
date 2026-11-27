@@ -92,17 +92,37 @@ test('the mood wheel wrapper is out of flow', () => {
   expect(css).toMatch(/\.mood_wheel\s*\{[^}]*inset:\s*0/s);
 });
 
-test('display type is sized for the replacement face, not the 2017 one', () => {
-  // Measured: Dharma Gothic C renders at 0.46x the width of Big Shoulders
-  // Display at the same size, and 0.87x the cap height. Keeping the 2017
-  // point sizes therefore produced type roughly twice as wide as the design.
-  // These are px and deliberately not pt, so the relationship to the 400px
-  // wheel is legible rather than hidden behind a unit conversion.
-  expect(css).toMatch(/#track_link\s*\{[^}]*font-size:\s*22px/s);
-  expect(css).toMatch(/#artist_link\s*\{[^}]*font-size:\s*8px/s);
-  expect(css).toMatch(/\.new_video\s*\{[^}]*font-size:\s*20px/s);
+test('the display type sizes are tunable from one place', () => {
+  // Victor is still choosing these by eye, so they are knobs rather than
+  // values buried in rules. Measured context: Dharma Gothic C renders at
+  // 0.46x the width of Big Shoulders Display at the same size, so the 2017
+  // point sizes could not be carried across directly.
+  expect(css).toMatch(/--title-size:/);
+  expect(css).toMatch(/--artist-size:/);
+  expect(css).toMatch(/#track_link\s*\{[^}]*font-size:\s*var\(--title-size\)/s);
+  expect(css).toMatch(/#artist_link\s*\{[^}]*font-size:\s*var\(--artist-size\)/s);
   // pt sizes would mean the 2017 values survived the font substitution.
-  expect(css).not.toMatch(/#track_link\s*\{[^}]*font-size:\s*\d+pt/s);
+  expect(css).not.toMatch(/font-size:\s*\d+pt/);
+});
+
+test('NEXT VIDEO is derived from the title size, never set independently', () => {
+  // It must stay subordinate to the track metadata. Tying it to --title-size
+  // means tuning the title cannot silently leave NEXT VIDEO as the loudest
+  // text in the wheel, which is what happened when they were independent.
+  expect(css).toMatch(/--next-video-size:\s*calc\(var\(--title-size\)/);
+  expect(css).toMatch(/\.new_video\s*\{[^}]*font-size:\s*var\(--next-video-size\)/s);
+  // A hard-coded override would defeat the point.
+  expect(css).not.toMatch(/\.new_video\s*\{[^}]*font-size:\s*\d+px/s);
+});
+
+test('track metadata is anchored to the wheel centre, not to the top edge', () => {
+  // Originally the text simply flowed from the top of the 340px marquee box,
+  // so its distance from the album art changed whenever the font size did.
+  // Centring it and lifting it by a fixed offset makes the position
+  // independent of the type size.
+  expect(css).toMatch(/--meta-rise:/);
+  expect(css).toMatch(/\.marquee\s*\{[^}]*align-items:\s*center/s);
+  expect(css).toMatch(/\.marquee\s*\{[^}]*padding-bottom:\s*calc\(var\(--meta-rise\)/s);
 });
 
 test('the progress arc is visible and carries its 2017 base rotation', () => {
