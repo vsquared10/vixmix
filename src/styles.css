@@ -411,3 +411,13 @@ body {
     transition: none;
   }
 }
+
+/* Holds the WebGL overlay (or its static fallback) between the video and the
+   controls. Transparent and non-interactive: every click belongs to a layer
+   above or below it. */
+.visualizer_layer {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+}

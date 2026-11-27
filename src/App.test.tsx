@@ -1,0 +1,172 @@
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import type { Track } from './audius/types';
+import { stubAudioContext } from './test/fakeAudioContext';
+
+const fetchPlaylistTracks = vi.hoisted(() => vi.fn());
+const loadPlaylist = vi.hoisted(() => vi.fn());
+const nextVideo = vi.hoisted(() => vi.fn());
+const youtubeAvailable = vi.hoisted(() => ({ value: true }));
+
+vi.mock('./audius/client', () => ({
+  fetchPlaylistTracks,
+  trackStreamUrl: (id: string) => Promise.resolve(`https://stream.test/${id}`),
+}));
+
+vi.mock('./youtube/useYouTubePlayer', () => ({
+  useYouTubePlayer: () => ({ available: youtubeAvailable.value, loadPlaylist, nextVideo }),
+}));
+
+vi.mock('./config/moods', async () => {
+  const actual = await vi.importActual<typeof import('./config/moods')>('./config/moods');
+  // The shipped config carries placeholder Audius ids by design (spec §7.4),
+  // so curated ids are injected here to exercise the populated path. `rage`
+  // is left uncurated on purpose — that is Review Focus 1.
+  const MOODS = structuredClone(actual.MOODS);
+  MOODS.happy.audiusPlaylistId = 'AUD_happy';
+  MOODS.chill.audiusPlaylistId = 'AUD_chill';
+  MOODS.rage.audiusPlaylistId = '';
+  return { ...actual, MOODS };
+});
+
+const { App } = await import('./App');
+const { MOODS } = await import('./config/moods');
+
+function track(id: string): Track {
+  return {
+    id,
+    title: `Title ${id}`,
+    artist: `Artist ${id}`,
+    artworkUrl: null,
+    permalink: `https://audius.co/x/${id}`,
+    durationSec: 120,
+  };
+}
+
+beforeEach(() => {
+  stubAudioContext();
+  youtubeAvailable.value = true;
+  fetchPlaylistTracks.mockReset();
+  loadPlaylist.mockReset();
+  nextVideo.mockReset();
+  fetchPlaylistTracks.mockImplementation((id: string) =>
+    Promise.resolve(id ? [track(`${id}-1`), track(`${id}-2`)] : []),
+  );
+  vi.stubGlobal('matchMedia', (q: string) => ({
+    matches: false,
+    media: q,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+    addListener: () => {},
+    removeListener: () => {},
+    onchange: null,
+    dispatchEvent: () => false,
+  }));
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+test('selecting a mood loads that mood Audius and YouTube playlists', async () => {
+  render(<App />);
+  await waitFor(() => expect(fetchPlaylistTracks).toHaveBeenCalled());
+
+  await userEvent.click(screen.getByRole('radio', { name: /chill/i }));
+
+  await waitFor(() => expect(fetchPlaylistTracks).toHaveBeenCalledWith('AUD_chill'));
+  expect(loadPlaylist).toHaveBeenCalledWith(MOODS.chill.youtubePlaylistId);
+});
+
+test('selecting a mood sets the ring colour to that mood value', async () => {
+  render(<App />);
+  await userEvent.click(screen.getByRole('radio', { name: /sexy/i }));
+
+  await waitFor(() =>
+    expect(screen.getByTestId('ring-fallback')).toHaveAttribute('data-color', MOODS.sexy.color),
+  );
+});
+
+test('a mood with an empty Audius playlist says so and does not crash', async () => {
+  // Review Focus 1: this is the guaranteed first run for every shipped mood.
+  render(<App />);
+  await userEvent.click(screen.getByRole('radio', { name: /rage/i }));
+
+  await waitFor(() => expect(screen.getByTestId('engine-message')).toBeInTheDocument());
+  expect(screen.getByTestId('engine-message').textContent).toMatch(/not curated|no tracks/i);
+  // The wheel and transport survive.
+  expect(screen.getAllByRole('radio')).toHaveLength(6);
+  expect(screen.getByRole('button', { name: /play/i })).toBeInTheDocument();
+});
+
+test('an uncurated mood is marked unavailable on the wheel', async () => {
+  render(<App />);
+  await waitFor(() =>
+    expect(screen.getByRole('radio', { name: /rage/i })).toHaveAttribute('data-unavailable', 'true'),
+  );
+  expect(screen.getByRole('radio', { name: /chill/i })).toHaveAttribute('data-unavailable', 'false');
+});
+
+test('other moods still work after one fails to load', async () => {
+  // Review Focus 1
+  fetchPlaylistTracks.mockImplementation((id: string) =>
+    id === 'AUD_happy' ? Promise.reject(new Error('429')) : Promise.resolve([track('ok')]),
+  );
+  render(<App />);
+  await waitFor(() => expect(screen.getByTestId('engine-message')).toBeInTheDocument());
+
+  await userEvent.click(screen.getByRole('radio', { name: /chill/i }));
+
+  await waitFor(() => expect(screen.getByText(/Title ok/)).toBeInTheDocument());
+  expect(screen.queryByTestId('engine-message')).not.toBeInTheDocument();
+});
+
+test('a throttled or rejected playlist reads as an error, not as an empty mood', async () => {
+  fetchPlaylistTracks.mockImplementation(() => Promise.reject(new Error('429')));
+  render(<App />);
+
+  await waitFor(() => expect(screen.getByTestId('engine-message')).toBeInTheDocument());
+  expect(screen.getByTestId('engine-message').textContent).toMatch(/could not load|try again/i);
+});
+
+test('the video layer sits beneath the visualizer, which sits beneath the controls', async () => {
+  // spec §7.1 layer order. The blend mode itself lives in the stylesheet and
+  // is asserted in the stylesheet contract test, because jsdom applies no CSS.
+  render(<App />);
+
+  const player = document.getElementById('player')!;
+  const visualizer = screen.getByTestId('visualizer-layer');
+  const ui = screen.getByTestId('ui-layer');
+
+  expect(player.compareDocumentPosition(visualizer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(visualizer.compareDocumentPosition(ui) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test('audio and the ring still mount when the YouTube API is unavailable', async () => {
+  // Review Focus 2: ad blockers routinely block youtube.com/iframe_api.
+  youtubeAvailable.value = false;
+  render(<App />);
+
+  await waitFor(() => expect(screen.getByText(/Title AUD_happy-1|Title AUD_happy-2/)).toBeInTheDocument());
+  expect(screen.getByTestId('ring-fallback')).toBeInTheDocument();
+  expect(screen.getByRole('button', { name: /play/i })).toBeInTheDocument();
+});
+
+test('NEXT VIDEO re-rolls the wallpaper without changing the track', async () => {
+  render(<App />);
+  await waitFor(() => expect(screen.getByText(/Title AUD_happy-/)).toBeInTheDocument());
+  const before = screen.getByText(/Title AUD_happy-/).textContent;
+
+  await userEvent.click(screen.getByRole('button', { name: /next video/i }));
+
+  expect(nextVideo).toHaveBeenCalledTimes(1);
+  expect(screen.getByText(/Title AUD_happy-/).textContent).toBe(before);
+});
+
+test('the opening mood loads without any interaction', async () => {
+  render(<App />);
+  await waitFor(() => expect(fetchPlaylistTracks).toHaveBeenCalledWith('AUD_happy'));
+  expect(loadPlaylist).toHaveBeenCalledWith(MOODS.happy.youtubePlaylistId);
+});

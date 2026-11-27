@@ -1,4 +1,13 @@
 import '@testing-library/jest-dom/vitest';
+import { configure } from '@testing-library/react';
+
+/**
+ * The default 1s async timeout is enough once modules are warm but not on a
+ * cold Vite transform, which produced one intermittent failure. Raising it
+ * removes the flake without weakening any assertion: a passing test still
+ * passes on the first poll.
+ */
+configure({ asyncUtilTimeout: 5000 });
 
 /**
  * jsdom ships no media playback, so HTMLMediaElement.play/pause/load log
