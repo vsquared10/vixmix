@@ -271,6 +271,41 @@ jsdom has no WebGL and it rendered the fallback.
 
 ---
 
+## Reported from the screenshots, 2026-11-26
+
+**The wheel's absolutely-positioned children were 30px left of centre.** The
+2017 `.track_controller` was `display: flex; justify-content: center`, and the
+port dropped both declarations. `#inner_oval` and `.marquee` are
+`position: absolute` with no `left`, so they depend on their static position —
+governed by `justify-content` inside a flex container, and collapsing to the
+left content edge inside a plain block. They shared the outer oval's left
+tangent.
+
+Restoring flex exposed a second fault introduced by the rebuild: `MoodWheel`
+adds a wrapper the 2017 markup did not have, and as the only in-flow child it
+became a zero-width flex item at the centre, so all six wedges — also absolute
+with no offsets — inherited that position and moved 200px right. The wrapper
+is now out of flow.
+
+**The display type was about 2.2x too large.** Measured in a browser rather
+than estimated: Dharma Gothic C renders at **0.46x the width** of Big Shoulders
+Display at the same size, and 0.87x the cap height. Carrying the 2017 point
+sizes (50pt title, 20pt artist, 26pt NEXT VIDEO) across to a far less
+condensed face is what made them read as banners.
+
+Resized against the original mock-up, where the title's cap height is about 9%
+of the wheel diameter and the artist line about 3.3%: 44px, 16px and 20px,
+stated in px because the relationship is to the 400px wheel rather than to a
+print measure. The UI face needed no change — Flama Condensed and Barlow
+Condensed measure within 2-6% of each other.
+
+*Not a bug, recorded so it is not "fixed" later:* the title is clipped as it
+scrolls because the marquee is a 340px box with `border-radius: 170px` and
+`overflow: hidden`, so the text passes through a circular window. The mock-up
+shows "STAR EATER" cut by the ring in exactly the same way.
+
+---
+
 ## Deferred — known, not fixed
 
 | | Why it was left |
