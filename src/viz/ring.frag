@@ -59,8 +59,11 @@ void main() {
   float delta = abs(atan(sin(angle - barAngle), cos(angle - barAngle)));
   if (delta > halfAngle) discard;
 
-  // Centroid lifts brightness, so bright material reads brighter without
-  // changing the mood's hue.
-  vec3 colour = uColor * (0.8 + 0.45 * uBrightness);
+  // Centroid LIFTS brightness from the mood's own colour; it never darkens
+  // it. A floor below 1.0 would make the ring at rest dimmer than the 2017
+  // original, which had no brightness term at all — and under
+  // mix-blend-mode: screen a darker source also contributes less over the
+  // video, so it would read dimmer twice over.
+  vec3 colour = uColor * (1.0 + 0.3 * uBrightness);
   gl_FragColor = vec4(colour, uAlpha);
 }

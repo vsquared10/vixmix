@@ -74,6 +74,37 @@ test('reduced motion stops the marquee as well as the ring', () => {
   expect(reduced).toMatch(/animation:\s*none/);
 });
 
+test('the progress arc is visible and carries its 2017 base rotation', () => {
+  // Three declarations were dropped in the port. Without them the arc's pie
+  // falls through to `.pie { background-color: #141414 }` — byte-identical to
+  // the oval behind it — so the control is invisible, and with no 180deg base
+  // rotation it would sweep the wrong half even once it could be seen.
+  expect(css).toMatch(/#progress_bar\s*\{[^}]*transform:\s*rotate\(180deg\)/s);
+  expect(css).toMatch(/#progress_bar\s*\{[^}]*background:\s*gray/s);
+  expect(css).toMatch(/#progress_bar\s*\{[^}]*opacity\(0?\.25\)/s);
+  expect(css).toMatch(/#progress_bar\s+\.pie\s*\{[^}]*background-color:\s*#494949/s);
+});
+
+test('the mood hover tint cannot reach the progress arc', () => {
+  // `.pie:hover { background-color: var(--mood-color) }` also matches
+  // `#progress_bar .pie`, where --mood-color is never set. An invalid var()
+  // makes the declaration invalid at computed-value time, so the arc would
+  // turn transparent on hover.
+  expect(css).not.toMatch(/(?<![\w.#-])\.pie:hover/);
+  expect(css).toMatch(/button\.pie:hover/);
+});
+
+test('the visualizer layer is concentric with the wheel and scales with it', () => {
+  // The canvas used to be inset:0 on the viewport, so its centre was the
+  // page centre, not the wheel's — the footer and status message pushed the
+  // wheel up and the bars emerged from inside the oval at the top. It also
+  // stayed 396px wide while the wheel scaled down, overflowing a phone.
+  expect(css).toMatch(/\.visualizer_layer\s*\{[^}]*transform:[^;]*scale\(var\(--wheel-scale\)\)/s);
+  expect(css).toMatch(/\.visualizer_layer\s*\{[^}]*top:\s*50%/s);
+  expect(css).toMatch(/\.visualizer_layer\s*\{[^}]*left:\s*50%/s);
+  expect(css).not.toMatch(/\.visualizer_layer\s*\{[^}]*inset:\s*0/s);
+});
+
 test('the WebGL overlay composites with the video rather than covering it', () => {
   expect(css).toMatch(/\.ring-canvas\s*\{[^}]*mix-blend-mode/s);
   expect(css).toMatch(/\.ring-canvas\s*\{[^}]*pointer-events:\s*none/s);

@@ -102,19 +102,22 @@ export function App() {
       {/* Layer 0: the muted video wallpaper. */}
       <div id={PLAYER_ID} />
 
-      {/* Layer 1: the audio-reactive overlay. It composites with the video via
-          mix-blend-mode and can never read its pixels (spec §5.2). */}
-      <div className="visualizer_layer" data-testid="visualizer-layer">
-        <Ring graph={graph} color={activeMood.color} />
-      </div>
-
-      {/* Layer 2: the controls, as real DOM. */}
+      {/* Layers 1 and 2: the audio-reactive overlay and the controls. The
+          overlay lives inside .wheel_frame so it is concentric with the wheel
+          and scales with it; pinned to the viewport it was centred on the
+          page instead, which is not the same point. It composites with the
+          video via mix-blend-mode and can never read its pixels (spec §5.2). */}
       <div className="ui_layer" data-testid="ui-layer">
         <div className="wheel_frame">
+          <div className="visualizer_layer" data-testid="visualizer-layer">
+            <Ring graph={graph} color={activeMood.color} />
+          </div>
           <div className="track_controller">
             <div className="oval" id="outer_oval" />
-            <ProgressArc progress={engine.progress} duration={engine.duration} />
+            {/* After the wedges, as in the 2017 markup: rendered before them,
+                120 degrees of opaque mood tab paints over the arc. */}
             <MoodWheel active={mood} onSelect={setMood} unavailable={uncurated} />
+            <ProgressArc progress={engine.progress} duration={engine.duration} />
             <div className="oval" id="inner_oval" />
             <TrackMeta track={engine.track} />
             <Transport

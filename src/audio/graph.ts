@@ -36,7 +36,11 @@ const MEYDA_BUFFER_SIZE = 512;
 export function createAudioGraph(fftSize: number = DEFAULT_FFT_SIZE): AudioGraph {
   const element = new Audio();
   element.setAttribute('crossorigin', 'anonymous');
-  element.preload = 'auto';
+  // 'metadata', not 'auto': a stream is attached before playback so the
+  // duration readout and progress arc are correct, and metadata is all that
+  // needs. 'auto' fetches the entire file — megabytes, on page load and again
+  // on every mood switch — for a visitor who may never press play.
+  element.preload = 'metadata';
 
   const context = new AudioContext();
   const analyser = context.createAnalyser();

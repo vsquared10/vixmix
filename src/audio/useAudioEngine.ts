@@ -17,17 +17,23 @@ export type AudioEngine = {
   back(): void;
 };
 
+/**
+ * The current list and the position in it, held together.
+ *
+ * They are one value rather than two pieces of state on purpose. Held apart,
+ * swapping to a different list whose chosen index happened to equal the
+ * current one made `setIndex` a no-op; every other reset in the same effect
+ * was also a no-op, so React did not re-render, the load effect never re-ran,
+ * and the hook went on serving the OLD list's track with no stream attached.
+ * A fresh object on every transition makes that impossible to express.
+ */
+type Selection = { list: Track[]; index: number; generation: number };
+
+/** How many consecutive dead tracks to skip past before giving up. */
+const MAX_CONSECUTIVE_FAILURES = 3;
+
 const finite = (n: number): number => (Number.isFinite(n) && n >= 0 ? n : 0);
 
-/**
- * The playback state machine. Owns which track is current, whether it is
- * playing, and how the transport responds when a track fails.
- *
- * `source` is an `AudioSource` rather than the Audius client directly, so the
- * §7.2 seam is on the real code path instead of being decorative. It is held
- * in a ref, not a dependency, so a caller passing an inline object does not
- * retrigger loading on every render.
- */
 export function useAudioEngine(
   graph: AudioGraph,
   tracks: Track[],
@@ -35,7 +41,7 @@ export function useAudioEngine(
 ): AudioEngine {
   const { element } = graph;
 
-  const [index, setIndex] = useState<number | null>(null);
+  const [selection, setSelection] = useState<Selection | null>(null);
   const [isPlaying, setIsPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const [duration, setDuration] = useState(0);
@@ -44,47 +50,51 @@ export function useAudioEngine(
   const sourceRef = useRef(source);
   sourceRef.current = source;
 
-  const tracksRef = useRef(tracks);
   const historyRef = useRef<number[]>([]);
   const loadTokenRef = useRef(0);
   const wantsPlaybackRef = useRef(false);
+  const generationRef = useRef(0);
+  const consecutiveFailuresRef = useRef(0);
 
-  // A new track list means a new mood. Reset everything rather than carrying
-  // an index that pointed into the old list.
+  const track = selection ? (selection.list[selection.index] ?? null) : null;
+
+  // A new track list means a new mood. Reset rather than carry an index that
+  // pointed into the old list.
   useEffect(() => {
-    tracksRef.current = tracks;
     historyRef.current = [];
     loadTokenRef.current += 1;
     wantsPlaybackRef.current = false;
+    consecutiveFailuresRef.current = 0;
     setIsPlaying(false);
     setProgress(0);
     setDuration(0);
     setError(null);
     element.pause();
     element.removeAttribute('src');
+
     const first = pickNext(tracks, null);
-    setIndex(first >= 0 ? first : null);
+    generationRef.current += 1;
+    setSelection(first >= 0 ? { list: tracks, index: first, generation: generationRef.current } : null);
   }, [tracks, element]);
 
-  // Resolve and attach the stream for whatever track is current. Setting src
-  // without playing is deliberate: it loads metadata so the duration readout
-  // and progress arc are correct before the first press of play.
+  // Resolve and attach the stream for whatever track is current. Attaching
+  // without playing is deliberate: metadata loads, so the duration readout and
+  // the progress arc are right before the first press of play.
   useEffect(() => {
-    if (index === null) return;
-    const track = tracksRef.current[index];
-    if (!track) return;
+    if (!selection) return;
+    const current = selection.list[selection.index];
+    if (!current) return;
 
     const token = (loadTokenRef.current += 1);
     let cancelled = false;
 
     void (async () => {
       try {
-        const url = await sourceRef.current.resolve(track.id);
+        const url = await sourceRef.current.resolve(current.id);
         // A slow resolve for a track the user has already skipped past must
         // not overwrite the current one.
         if (cancelled || token !== loadTokenRef.current) return;
         element.src = url;
-        setError(null);
         if (wantsPlaybackRef.current) {
           try {
             await element.play();
@@ -103,56 +113,94 @@ export function useAudioEngine(
     return () => {
       cancelled = true;
     };
-  }, [index, element]);
+  }, [selection, element]);
 
-  const skip = useCallback(() => {
-    if (tracksRef.current.length === 0) return;
-    setError(null);
-    setProgress(0);
-    setIndex((prev) => {
-      if (prev !== null) historyRef.current.push(prev);
-      return pickNext(tracksRef.current, prev);
+  const advance = useCallback(() => {
+    setSelection((previous) => {
+      if (!previous || previous.list.length === 0) return previous;
+      historyRef.current.push(previous.index);
+      generationRef.current += 1;
+      return {
+        list: previous.list,
+        index: pickNext(previous.list, previous.index),
+        generation: generationRef.current,
+      };
     });
   }, []);
 
-  const back = useCallback(() => {
-    const previous = historyRef.current.pop();
-    if (previous === undefined) return;
+  const skip = useCallback(() => {
+    consecutiveFailuresRef.current = 0;
     setError(null);
     setProgress(0);
-    setIndex(previous);
+    advance();
+  }, [advance]);
+
+  const back = useCallback(() => {
+    const previousIndex = historyRef.current.pop();
+    if (previousIndex === undefined) return;
+    consecutiveFailuresRef.current = 0;
+    setError(null);
+    setProgress(0);
+    setSelection((previous) => {
+      if (!previous) return previous;
+      generationRef.current += 1;
+      return { list: previous.list, index: previousIndex, generation: generationRef.current };
+    });
   }, []);
 
-  // Review Focus 4: one bad track must not lock the transport. The error is
-  // surfaced, playback stops, and skip/back stay live.
   useEffect(() => {
     const onTimeUpdate = () => {
       setProgress(finite(element.currentTime));
       setDuration(finite(element.duration));
     };
     const onLoadedMetadata = () => setDuration(finite(element.duration));
+    const onPlaying = () => {
+      // A track that actually started is the only proof the last one's failure
+      // was isolated — and the only honest moment to clear the message. The
+      // load effect must NOT clear it on a successful src attach, or the
+      // failure notice is erased by the very advance it triggered and the
+      // user never sees why the track changed.
+      consecutiveFailuresRef.current = 0;
+      setError(null);
+    };
     const onEnded = () => skip();
+
+    /**
+     * Review Focus 4: one dead track must not lock the transport. It advances
+     * rather than stopping, which is what the plan asks for — but only up to
+     * MAX_CONSECUTIVE_FAILURES, so an Audius outage cannot rip through the
+     * whole playlist at network speed.
+     */
     const onError = () => {
       if (!element.getAttribute('src')) return;
-      setError('That track would not load. Skipping is still available.');
+      consecutiveFailuresRef.current += 1;
       setIsPlaying(false);
+
+      if (consecutiveFailuresRef.current < MAX_CONSECUTIVE_FAILURES) {
+        setError('That track would not load. Skipping to the next one.');
+        advance();
+        return;
+      }
+
       wantsPlaybackRef.current = false;
+      setError('Several tracks in a row would not load. Try another mood.');
     };
 
     element.addEventListener('timeupdate', onTimeUpdate);
     element.addEventListener('loadedmetadata', onLoadedMetadata);
+    element.addEventListener('playing', onPlaying);
     element.addEventListener('ended', onEnded);
     element.addEventListener('error', onError);
     return () => {
       element.removeEventListener('timeupdate', onTimeUpdate);
       element.removeEventListener('loadedmetadata', onLoadedMetadata);
+      element.removeEventListener('playing', onPlaying);
       element.removeEventListener('ended', onEnded);
       element.removeEventListener('error', onError);
     };
-  }, [element, skip]);
+  }, [element, skip, advance]);
 
   const toggle = useCallback(() => {
-    const track = index !== null ? tracksRef.current[index] : undefined;
     if (!track) return;
 
     if (isPlaying) {
@@ -183,16 +231,7 @@ export function useAudioEngine(
         setIsPlaying(false);
       }
     })();
-  }, [index, isPlaying, element, graph]);
+  }, [track, isPlaying, element, graph]);
 
-  return {
-    track: index !== null ? (tracksRef.current[index] ?? null) : null,
-    isPlaying,
-    progress,
-    duration,
-    error,
-    toggle,
-    skip,
-    back,
-  };
+  return { track, isPlaying, progress, duration, error, toggle, skip, back };
 }

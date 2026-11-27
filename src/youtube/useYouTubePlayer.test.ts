@@ -141,7 +141,10 @@ test('an empty getPlaylist() does not throw and does not jump', async () => {
   expect(names()).not.toContain('playVideoAt');
 });
 
-test('ENDED plays another video from the playlist', async () => {
+test('ENDED does not advance the wallpaper a second time', async () => {
+  // A loaded playlist auto-advances on its own. Calling nextVideo() from the
+  // ENDED handler as well skips every other video — on `rage`, which has two,
+  // that means one of them is never seen.
   const { result } = await mounted();
   await fireReady();
   act(() => result.current.loadPlaylist('PL_test'));
@@ -150,7 +153,14 @@ test('ENDED plays another video from the playlist', async () => {
 
   await fireStateChange(0);
 
-  expect(names().some((n) => n === 'nextVideo' || n === 'playVideoAt')).toBe(true);
+  expect(names()).not.toContain('nextVideo');
+});
+
+test('the playlist loops rather than stopping dead at the last video', async () => {
+  // Without loop the wallpaper freezes on the final frame. The 2017 playlists
+  // are small — `rage` has two videos — so this happens within minutes.
+  await mounted();
+  expect(lastConfig?.playerVars).toMatchObject({ loop: 1 });
 });
 
 test('nextVideo() re-rolls the wallpaper without touching audio', async () => {
@@ -185,10 +195,17 @@ test('a playlist requested before the player is ready is applied once it is', as
 
 test('available === false when the API script never loads', async () => {
   // Review Focus 2: ad blockers routinely block youtube.com/iframe_api.
+  //
+  // `false` is also the initial state, so asserting it alone would pass even
+  // if the API loaded fine. The assertion that can actually fail is that no
+  // player was ever constructed.
   vi.unstubAllGlobals();
   const { result } = renderHook(() => useYouTubePlayer('wallpaper', 20));
 
-  await waitFor(() => expect(result.current.available).toBe(false), { timeout: 2000 });
+  await new Promise((resolve) => setTimeout(resolve, 80));
+
+  expect(result.current.available).toBe(false);
+  expect(names()).not.toContain('construct');
 });
 
 test('loadPlaylist and nextVideo are safe no-ops when unavailable', async () => {

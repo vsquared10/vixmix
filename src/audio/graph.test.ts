@@ -89,6 +89,17 @@ test('the audio element has crossorigin="anonymous"', () => {
   expect(graph.element.getAttribute('crossorigin')).toBe('anonymous');
 });
 
+test('the element loads metadata, not the whole track, before anyone presses play', () => {
+  // A stream is attached on load so the duration readout and progress arc are
+  // right before the first press of play. With preload="auto" the browser
+  // fetches the ENTIRE file to achieve that — the evidence record's own
+  // sample track is 6.9 MB — and again on every mood switch. On the
+  // mobile-first target that is megabytes of cellular data before any
+  // interaction, for the sake of a few KB of metadata.
+  const graph = createAudioGraph();
+  expect(graph.element.preload).toBe('metadata');
+});
+
 test('connects element source -> analyser -> destination', () => {
   const graph = createAudioGraph();
   const ctx = lastContext();

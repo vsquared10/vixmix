@@ -68,14 +68,31 @@ function pickArtwork(artwork: RawTrack['artwork']): string | null {
   return null;
 }
 
+/**
+ * The permalink is API-supplied and ends up as an anchor's href, so it is
+ * resolved and then checked against the expected origin. `new URL(value, base)`
+ * alone is not enough: an absolute `https://evil.test/...` or a
+ * `javascript:` value would pass straight through it.
+ */
+function toPermalink(value: unknown): string {
+  const origin = PERMALINK_ORIGIN;
+  const fallback = `${origin}/`;
+  if (typeof value !== 'string' || value.length === 0) return fallback;
+  try {
+    const url = new URL(value, origin);
+    return url.origin === origin ? url.href : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
 function toTrack(raw: RawTrack): Track {
-  const permalink = typeof raw.permalink === 'string' ? raw.permalink : '';
   return {
     id: String(raw.id),
     title: typeof raw.title === 'string' && raw.title ? raw.title : 'Untitled',
     artist: typeof raw.user?.name === 'string' && raw.user.name ? raw.user.name : 'Unknown artist',
     artworkUrl: pickArtwork(raw.artwork),
-    permalink: permalink ? new URL(permalink, PERMALINK_ORIGIN).href : PERMALINK_ORIGIN,
+    permalink: toPermalink(raw.permalink),
     durationSec: typeof raw.duration === 'number' && Number.isFinite(raw.duration) ? raw.duration : 0,
   };
 }

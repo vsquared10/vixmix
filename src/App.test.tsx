@@ -132,16 +132,43 @@ test('a throttled or rejected playlist reads as an error, not as an empty mood',
 });
 
 test('the video layer sits beneath the visualizer, which sits beneath the controls', async () => {
-  // spec §7.1 layer order. The blend mode itself lives in the stylesheet and
-  // is asserted in the stylesheet contract test, because jsdom applies no CSS.
+  // spec §7.1 layer order. The visualizer lives inside the wheel frame so it
+  // stays concentric with the wheel, so the order is expressed as: the video
+  // precedes the UI, and within the frame the ring precedes the controls.
+  // The blend mode itself is asserted in the stylesheet contract test,
+  // because jsdom applies no CSS.
   render(<App />);
 
   const player = document.getElementById('player')!;
-  const visualizer = screen.getByTestId('visualizer-layer');
   const ui = screen.getByTestId('ui-layer');
+  const visualizer = screen.getByTestId('visualizer-layer');
+  const controller = document.querySelector('.track_controller')!;
 
-  expect(player.compareDocumentPosition(visualizer) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-  expect(visualizer.compareDocumentPosition(ui) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(player.compareDocumentPosition(ui) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  expect(ui.contains(visualizer)).toBe(true);
+  expect(
+    visualizer.compareDocumentPosition(controller) & Node.DOCUMENT_POSITION_FOLLOWING,
+  ).toBeTruthy();
+});
+
+test('the mood wedges do not paint over the progress arc', async () => {
+  // 2017 markup order was: six mood tabs, THEN #progress_bar. Rendering the
+  // arc first puts 120 degrees of opaque wedge on top of it.
+  render(<App />);
+  const wheel = await screen.findByRole('radiogroup');
+  const arc = screen.getByTestId('progress-pie').closest('#progress_bar')!;
+
+  expect(wheel.compareDocumentPosition(arc) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+});
+
+test('the visualizer is concentric with the wheel, not with the page', async () => {
+  // The footer and the status message sit in normal flow below the wheel, so
+  // a viewport-centred canvas is centred ~25px below the wheel's own centre.
+  render(<App />);
+  const frame = document.querySelector('.wheel_frame')!;
+  const visualizer = screen.getByTestId('visualizer-layer');
+
+  expect(frame.contains(visualizer)).toBe(true);
 });
 
 test('audio and the ring still mount when the YouTube API is unavailable', async () => {

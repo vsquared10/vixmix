@@ -163,9 +163,10 @@ test('timeupdate reports progress and a NaN duration never escapes', async () =>
   expect(Number.isNaN(result.current.duration)).toBe(false);
 });
 
-test('a stream error surfaces in error and leaves the transport usable', async () => {
-  // Review Focus 4: a 404 or dropped connection on one track must not lock
-  // the transport.
+test('a failing track advances rather than locking the transport', async () => {
+  // Review Focus 4 states the expectation as "transport stays responsive and
+  // ADVANCES rather than locking". The earlier implementation only surfaced a
+  // message and stopped, which left Play re-attempting the same dead URL.
   const { graph, element } = makeGraph();
   const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
   await waitFor(() => expect(result.current.track).not.toBeNull());
@@ -175,12 +176,80 @@ test('a stream error surfaces in error and leaves the transport usable', async (
     element.dispatchEvent(new Event('error'));
   });
 
-  await waitFor(() => expect(result.current.error).toBeTruthy());
-  expect(result.current.isPlaying).toBe(false);
-
-  await act(async () => result.current.skip());
   await waitFor(() => expect(result.current.track!.id).not.toBe(broken));
+  expect(result.current.isPlaying).toBe(false);
+});
+
+test('a failing track reports what happened', async () => {
+  const { graph, element } = makeGraph();
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+
+  await act(async () => {
+    element.dispatchEvent(new Event('error'));
+  });
+
+  await waitFor(() => expect(result.current.error).toMatch(/would not load/i));
+});
+
+test('repeated failures stop rather than racing through the whole playlist', async () => {
+  // An Audius outage would otherwise burn through every track at network
+  // speed, which is worse than stopping.
+  const { graph, element } = makeGraph();
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+
+  for (let i = 0; i < 3; i += 1) {
+    await act(async () => {
+      element.dispatchEvent(new Event('error'));
+    });
+  }
+
+  await waitFor(() => expect(result.current.error).toMatch(/several tracks in a row/i));
+  const settled = result.current.track!.id;
+
+  await act(async () => {
+    element.dispatchEvent(new Event('error'));
+  });
+  expect(result.current.track!.id).toBe(settled);
+});
+
+test('the failure message clears once a track actually starts playing', async () => {
+  const { graph, element } = makeGraph();
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+
+  await act(async () => {
+    element.dispatchEvent(new Event('error'));
+  });
+  await waitFor(() => expect(result.current.error).toBeTruthy());
+
+  await act(async () => {
+    element.dispatchEvent(new Event('playing'));
+  });
+
   expect(result.current.error).toBeNull();
+});
+
+test('a track that plays successfully clears the failure count', async () => {
+  const { graph, element } = makeGraph();
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+
+  await act(async () => {
+    element.dispatchEvent(new Event('error'));
+    element.dispatchEvent(new Event('error'));
+  });
+  await act(async () => {
+    element.dispatchEvent(new Event('playing'));
+  });
+  // Two more failures must not trip the guard, because the counter reset.
+  await act(async () => {
+    element.dispatchEvent(new Event('error'));
+    element.dispatchEvent(new Event('error'));
+  });
+
+  expect(result.current.error ?? '').not.toMatch(/several tracks in a row/i);
 });
 
 test('tracks=[] leaves track null and toggle() a no-op', async () => {
@@ -197,6 +266,38 @@ test('tracks=[] leaves track null and toggle() a no-op', async () => {
   expect(result.current.isPlaying).toBe(false);
   expect(play).not.toHaveBeenCalled();
   expect(source.calls).toHaveLength(0);
+});
+
+test('swapping between two single-track lists still switches track', async () => {
+  // Deterministic reproduction of the index-collision bug. `pickNext` always
+  // returns 0 for a one-item list, so the new index equals the old one,
+  // `setIndex` is a no-op, and every other reset in the same effect is also a
+  // no-op (isPlaying already false, progress 0, duration 0, error null).
+  // React then does not re-render, the load effect never re-runs, and the
+  // hook keeps serving the OLD list's track with no stream attached.
+  const { graph } = makeGraph();
+  const { result, rerender } = renderHook(({ tracks }) => useAudioEngine(graph, tracks, fakeSource()), {
+    initialProps: { tracks: [makeTrack('first')] },
+  });
+  await waitFor(() => expect(result.current.track?.id).toBe('first'));
+
+  rerender({ tracks: [makeTrack('second')] });
+
+  await waitFor(() => expect(result.current.track?.id).toBe('second'));
+});
+
+test('a track list swap always attaches a stream for the new track', async () => {
+  const { graph, element } = makeGraph();
+  const source = fakeSource();
+  const { rerender } = renderHook(({ tracks }) => useAudioEngine(graph, tracks, source), {
+    initialProps: { tracks: [makeTrack('first')] },
+  });
+  await waitFor(() => expect(element.src).toContain('first'));
+
+  rerender({ tracks: [makeTrack('second')] });
+
+  await waitFor(() => expect(element.src).toContain('second'));
+  expect(source.calls).toContain('second');
 });
 
 test('swapping the track list resets to the new list', async () => {

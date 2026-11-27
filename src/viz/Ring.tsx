@@ -1,7 +1,8 @@
 import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
-import { Color, Vector2 } from 'three';
+import { Vector2 } from 'three';
 import { createFftTexture, updateFftTexture } from './fftTexture';
+import { setShaderColor, toShaderColor } from './shaderColor';
 import fragmentShader from './ring.frag?raw';
 import vertexShader from './ring.vert?raw';
 import { RingFallback } from './RingFallback';
@@ -44,7 +45,7 @@ function RingMesh({ graph, color }: VisualizerProps) {
     () => ({
       uResolution: { value: new Vector2(size.width, size.height) },
       uFft: { value: texture },
-      uColor: { value: new Color(color) },
+      uColor: { value: toShaderColor(color) },
       uRadius: { value: RING.radius },
       uBars: { value: RING.bars },
       uBinCount: { value: graph.bins.length },
@@ -64,7 +65,7 @@ function RingMesh({ graph, color }: VisualizerProps) {
     updateFftTexture(texture, graph.bins);
 
     uniforms.uResolution.value.set(size.width, size.height);
-    uniforms.uColor.value.set(color);
+    setShaderColor(uniforms.uColor.value, color);
     uniforms.uBinCount.value = graph.bins.length;
 
     // Meyda is an enhancement: when it is unavailable features() is null and

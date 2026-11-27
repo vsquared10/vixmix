@@ -88,9 +88,19 @@ test('updateFftTexture ignores a mismatched bin count rather than corrupting the
 
 // ---- the Visualizer contract, spec §9 ----
 
-test('Ring and RingFallback both satisfy Visualizer', () => {
+test('Ring and RingFallback are interchangeable as Visualizer', () => {
+  // The contract is only real if a second renderer can be dropped in where
+  // the first was. Asserting the array's length would prove nothing — it is a
+  // two-element literal — so each is actually rendered through the same type.
   const renderers: Visualizer[] = [Ring, RingFallback];
-  expect(renderers).toHaveLength(2);
+
+  for (const Renderer of renderers) {
+    const { container, unmount } = render(
+      <Renderer graph={makeGraph()} color="rgb(69,207,130)" />,
+    );
+    expect(container.firstChild).not.toBeNull();
+    unmount();
+  }
 });
 
 // ---- rendering and the fallbacks, spec §8 ----
@@ -116,9 +126,14 @@ test('the fallback ring carries the active mood colour', () => {
   expect(screen.getByTestId('ring-fallback')).toHaveAttribute('data-color', 'rgb(255,157,157)');
 });
 
-test('the ring renders with an all-zero analyser without throwing', () => {
-  // Silence and paused audio both present as all zeros. The 2017 ring drew a
-  // plain circle in that case rather than noise.
+test('a silent analyser renders without throwing', () => {
+  // Silence and paused audio both present as all zeros.
+  //
+  // Scope, honestly: with no WebGL in jsdom this exercises the FALLBACK path,
+  // not the shader. Nothing in this suite can execute GLSL — which is how the
+  // colour-space defect reached HEAD. The shader's own output is covered by
+  // shaderColor.test.ts for the uniform, and by looking at it in a browser
+  // for the geometry.
   expect(() => render(<Ring graph={makeGraph(() => 0)} color="rgb(67,102,122)" />)).not.toThrow();
 });
 

@@ -11,6 +11,9 @@ export type YouTubeWallpaper = {
 const PLAYER_VARS = {
   listType: 'playlist',
   autoplay: 1,
+  // Without this the wallpaper freezes on the final frame of the last video.
+  // The 2017 playlists are small — `rage` has two — so that is minutes away.
+  loop: 1,
   controls: 0,
   disablekb: 1,
   fs: 0,
@@ -107,13 +110,11 @@ export function useYouTubePlayer(containerId: string, timeoutMs?: number): YouTu
                 applyPlaylist(player, queued);
               }
             },
-            onStateChange: (event) => {
-              const player = playerRef.current;
-              if (!player) return;
+            onStateChange: () => {
+              // Deliberately does NOT advance on ENDED: a loaded playlist
+              // advances by itself, so calling nextVideo() here too would
+              // skip every other video.
               applyRandomStart();
-              if (event.data === (apiRef.current?.PlayerState.ENDED ?? 0)) {
-                player.nextVideo();
-              }
             },
           },
         });

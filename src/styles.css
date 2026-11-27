@@ -76,7 +76,6 @@ body,
 .ring-canvas {
   position: absolute !important;
   inset: 0;
-  z-index: 1;
   mix-blend-mode: screen;
   pointer-events: none;
 }
@@ -91,7 +90,6 @@ body,
   border: 2px solid;
   border-radius: 50%;
   opacity: 0.8;
-  z-index: 1;
   pointer-events: none;
 }
 
@@ -117,6 +115,7 @@ body,
 
 .track_controller {
   position: absolute;
+  z-index: 1;
   top: 0;
   left: 0;
   width: var(--wheel-size);
@@ -168,6 +167,20 @@ body,
 .pie[data-unavailable='true'] {
   cursor: pointer;
   opacity: 0.55;
+}
+
+/* Restored from the 2017 stylesheet. Without these the arc's pie falls
+   through to `.pie { background-color: #141414 }` — the same colour as the
+   oval behind it — so the control is invisible, and without the 180deg base
+   rotation it sweeps the wrong half of the ring. */
+#progress_bar {
+  transform: rotate(180deg);
+  background: gray;
+  filter: opacity(0.25);
+}
+
+#progress_bar .pie {
+  background-color: #494949;
 }
 
 .mood_label {
@@ -375,7 +388,7 @@ body,
     opacity: 1;
   }
 
-  .pie:hover {
+  button.pie:hover {
     background-color: var(--mood-color);
   }
 }
@@ -413,10 +426,26 @@ body,
 
 /* Holds the WebGL overlay (or its static fallback) between the video and the
    controls. Transparent and non-interactive: every click belongs to a layer
-   above or below it. */
+   above or below it.
+
+   It lives INSIDE .wheel_frame and is centred on it, because the ring has to
+   be concentric with the wheel. Pinning it to the viewport instead put its
+   centre at the page centre, while the footer and status message in normal
+   flow push the wheel up by half their height — so the bars emerged from
+   inside the oval at the top and from well outside it at the bottom.
+
+   The box is 800px because bars reach 198 + 255*0.7 = 376px from the centre;
+   it then scales in lockstep with the wheel, which is what keeps the two
+   aligned at every viewport size. */
 .visualizer_layer {
   position: absolute;
-  inset: 0;
-  z-index: 1;
+  top: 50%;
+  left: 50%;
+  width: 800px;
+  height: 800px;
+  margin: -400px 0 0 -400px;
+  transform: scale(var(--wheel-scale));
+  transform-origin: center;
+  z-index: 0;
   pointer-events: none;
 }

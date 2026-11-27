@@ -49,6 +49,23 @@ test('permalink is an absolute audius.co URL, not the bare path', async () => {
   expect(first!.permalink).toBe('https://audius.co/lindecis/soulful-110195');
 });
 
+test('a hostile permalink cannot become the href of a link', async () => {
+  // permalink is API-supplied and goes straight into an anchor's href. A
+  // `javascript:` or off-site absolute value would survive `new URL(p, base)`.
+  const payload = {
+    data: [
+      { ...(fixture.data[0] as object), id: 'a', permalink: 'javascript:alert(1)' },
+      { ...(fixture.data[0] as object), id: 'b', permalink: 'https://evil.test/phish' },
+    ],
+  };
+  mockFetch((url) => (url === 'https://api.audius.co' ? HOST_LIST : json(payload)));
+  const { fetchPlaylistTracks } = await freshClient();
+
+  for (const track of await fetchPlaylistTracks('Dv9QV')) {
+    expect(track.permalink.startsWith('https://audius.co/')).toBe(true);
+  }
+});
+
 test('artworkUrl is null when artwork is absent', async () => {
   const payload = { data: [{ ...(fixture.data[0] as object), artwork: null }] };
   mockFetch((url) => (url === 'https://api.audius.co' ? HOST_LIST : json(payload)));
