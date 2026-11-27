@@ -74,6 +74,37 @@ test('reduced motion stops the marquee as well as the ring', () => {
   expect(reduced).toMatch(/animation:\s*none/);
 });
 
+test('the wheel centres its absolutely-positioned children', () => {
+  // #inner_oval and .marquee are position:absolute with no `left`, so they
+  // depend on the STATIC position. In a flex container that is governed by
+  // justify-content; in a plain block it collapses to the left edge, which
+  // put both 30px off-centre, sharing the outer oval's left tangent.
+  expect(css).toMatch(/\.track_controller\s*\{[^}]*display:\s*flex/s);
+  expect(css).toMatch(/\.track_controller\s*\{[^}]*justify-content:\s*center/s);
+});
+
+test('the mood wheel wrapper is out of flow', () => {
+  // The six tabs are absolute with no offsets, so they take their static
+  // position from this wrapper. If it participates in the flex layout it
+  // becomes a zero-width item at the centre and every wedge lands 200px
+  // right of where it belongs.
+  expect(css).toMatch(/\.mood_wheel\s*\{[^}]*position:\s*absolute/s);
+  expect(css).toMatch(/\.mood_wheel\s*\{[^}]*inset:\s*0/s);
+});
+
+test('display type is sized for the replacement face, not the 2017 one', () => {
+  // Measured: Dharma Gothic C renders at 0.46x the width of Big Shoulders
+  // Display at the same size, and 0.87x the cap height. Keeping the 2017
+  // point sizes therefore produced type roughly twice as wide as the design.
+  // These are px and deliberately not pt, so the relationship to the 400px
+  // wheel is legible rather than hidden behind a unit conversion.
+  expect(css).toMatch(/#track_link\s*\{[^}]*font-size:\s*44px/s);
+  expect(css).toMatch(/#artist_link\s*\{[^}]*font-size:\s*16px/s);
+  expect(css).toMatch(/\.new_video\s*\{[^}]*font-size:\s*20px/s);
+  // pt sizes would mean the 2017 values survived the font substitution.
+  expect(css).not.toMatch(/#track_link\s*\{[^}]*font-size:\s*\d+pt/s);
+});
+
 test('the progress arc is visible and carries its 2017 base rotation', () => {
   // Three declarations were dropped in the port. Without them the arc's pie
   // falls through to `.pie { background-color: #141414 }` — byte-identical to

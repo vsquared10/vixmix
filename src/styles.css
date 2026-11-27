@@ -113,6 +113,12 @@ body,
   flex: none;
 }
 
+/* `display: flex` + `justify-content: center` is load-bearing, not decoration.
+   #inner_oval and .marquee are position:absolute with no `left`, so they fall
+   back to their STATIC position — which inside a flex container is governed by
+   justify-content, and inside a plain block collapses to the left content
+   edge. Dropping these two declarations in the port put both 30px left of
+   centre, sharing the outer oval's left tangent. */
 .track_controller {
   position: absolute;
   z-index: 1;
@@ -120,6 +126,8 @@ body,
   left: 0;
   width: var(--wheel-size);
   height: var(--wheel-size);
+  display: flex;
+  justify-content: center;
   transform: scale(var(--wheel-scale));
   transform-origin: top left;
 }
@@ -140,6 +148,17 @@ body,
   position: absolute;
   border-radius: 170px;
   border: #2f2f2f 1px solid;
+}
+
+/* Overlays the wheel exactly. It must be out of flow: as the only in-flow
+   child of a flex .track_controller it became a zero-width flex item at the
+   centre, and the .mood_tab children — which are absolute with no offsets and
+   so depend on their static position — inherited that, putting all six wedges
+   200px to the right. In 2017 the tabs were direct children of the flex
+   container and had no wrapper. */
+.mood_wheel {
+  position: absolute;
+  inset: 0;
 }
 
 .mood_tab,
@@ -238,15 +257,25 @@ body,
   }
 }
 
+/* The 2017 sizes were 50pt and 20pt set in Dharma Gothic C, an extremely
+   condensed face. Measured against it, Big Shoulders Display renders 2.17x
+   WIDER and 1.15x taller at the same size, so carrying those point sizes
+   across made the title roughly twice the width the design intends.
+
+   These are sized from the original mock-up instead: the title's cap height
+   there is about 9% of the wheel's diameter, i.e. ~36px on a 400px wheel, and
+   the artist line about 3.3%. Big Shoulders' cap is 0.808 of its font size,
+   which is where 44px and 16px come from. Stated in px because the
+   relationship is to the 400px wheel, not to a print measure. */
 #track_link {
-  font-size: 50pt;
+  font-size: 44px;
   font-family: var(--display-font);
   color: #616161;
   filter: opacity(75%);
 }
 
 #artist_link {
-  font-size: 20pt;
+  font-size: 16px;
   font-family: var(--display-font);
   color: #fbfbfb;
 }
@@ -334,7 +363,10 @@ body,
   bottom: 11%;
   left: 50%;
   transform: translateX(-50%);
-  font-size: 26pt;
+  /* 26pt in the condensed original was ~58px wide; the same point size in
+     Big Shoulders is ~126px, which is why it read as a banner rather than a
+     label. */
+  font-size: 20px;
   font-family: var(--display-font);
   background: none;
   white-space: nowrap;
@@ -407,7 +439,7 @@ body,
   }
 
   .new_video {
-    font-size: 20pt;
+    font-size: 18px;
   }
 }
 
