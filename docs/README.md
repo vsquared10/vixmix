@@ -36,6 +36,15 @@ tested, committed deliverable. Carries the global constraints, a Review Focus
 list of the failure modes most likely to bite a real visitor, and one flagged
 deviation from the design for approval.
 
+### [decisions/2026-11-26-implementation-decisions.md](decisions/2026-11-26-implementation-decisions.md)
+
+Every call made during implementation that the plan did not already settle,
+with the reasoning and what each costs if wrong — including the ones that
+supersede the design, and the findings from the whole-branch review.
+
+Read this before the design doc if you are wondering why the code differs
+from it.
+
 ## Conventions
 
 - Dated filenames. These are point-in-time records, not living documents; when a
