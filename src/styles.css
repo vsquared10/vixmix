@@ -1,0 +1,8 @@
+/* Ported in Task 7 from public/static/styles/main.css (working tree). */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: #000;
+}

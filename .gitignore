@@ -1,1 +1,8 @@
 03/
+keys.json
+
+# vixmix rebuild (2026)
+node_modules/
+dist/
+.superpowers/
+.DS_Store
