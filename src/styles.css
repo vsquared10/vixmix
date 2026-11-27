@@ -6,3 +6,19 @@ body {
   height: 100%;
   background: #000;
 }
+
+/* Static stand-in for the shader ring: no WebGL, or reduced motion requested.
+   The 2017 resting state was a plain circle, so this reads as the product at
+   rest rather than as a missing feature. */
+.ring-fallback {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 396px;
+  height: 396px;
+  margin: -198px 0 0 -198px;
+  border: 2px solid;
+  border-radius: 50%;
+  opacity: 0.8;
+  pointer-events: none;
+}

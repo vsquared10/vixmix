@@ -17,3 +17,18 @@ if (typeof HTMLMediaElement !== 'undefined') {
     });
   }
 }
+
+/**
+ * jsdom implements no canvas contexts at all and logs "Not implemented" when
+ * asked for one. Returning null is the honest answer — it is exactly what a
+ * browser without WebGL returns — and it is the condition the visualizer's
+ * fallback path is meant to handle, so the tests exercise the real branch
+ * while the suite's output stays pristine.
+ */
+if (typeof HTMLCanvasElement !== 'undefined') {
+  Object.defineProperty(HTMLCanvasElement.prototype, 'getContext', {
+    configurable: true,
+    writable: true,
+    value: () => null,
+  });
+}
