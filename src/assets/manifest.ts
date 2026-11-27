@@ -24,6 +24,7 @@ import next from './ui/next.png';
 import previous from './ui/previous.png';
 import like from './ui/like.png';
 import liked from './ui/liked.png';
+import albumPlaceholder from './ui/album-placeholder.jpg';
 
 import bigShouldersDisplay from './fonts/big-shoulders-display.woff2';
 import barlowCondensed from './fonts/barlow-condensed.woff2';
@@ -33,6 +34,9 @@ import barlowCondensed from './fonts/barlow-condensed.woff2';
  * `#inner_oval` are not here on purpose: they are `background-color` plus
  * `border-radius` in CSS, never images, so the two oval PNGs in the source
  * tree were always dead weight.
+ *
+ * `albumPlaceholder` is the thirteenth: it stands in for missing album art and
+ * replaces the 2017 `13_Album_Cover@3x.png` reference.
  */
 export type UiAssetName =
   | 'tabHappy'
@@ -46,7 +50,8 @@ export type UiAssetName =
   | 'next'
   | 'previous'
   | 'like'
-  | 'liked';
+  | 'liked'
+  | 'albumPlaceholder';
 
 export const UI_ASSETS: Record<UiAssetName, string> = {
   tabHappy,
@@ -61,6 +66,7 @@ export const UI_ASSETS: Record<UiAssetName, string> = {
   previous,
   like,
   liked,
+  albumPlaceholder,
 };
 
 export type FontAssetName = 'bigShouldersDisplay' | 'barlowCondensed';

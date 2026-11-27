@@ -30,8 +30,11 @@ test('every manifest asset exists on disk', () => {
   }
 });
 
-test('manifest covers all twelve UI assets', () => {
-  expect(Object.keys(UI_ASSETS)).toHaveLength(12);
+test('manifest covers the twelve stylesheet assets plus the album placeholder', () => {
+  // Twelve PNGs the 2017 stylesheet referenced, plus the album-art
+  // placeholder that replaced 13_Album_Cover@3x.png.
+  expect(Object.keys(UI_ASSETS)).toHaveLength(13);
+  expect(UI_ASSETS.albumPlaceholder).toBeTruthy();
 });
 
 test('the oval shapes are not image assets', () => {

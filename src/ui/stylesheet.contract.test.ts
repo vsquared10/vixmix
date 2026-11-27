@@ -1,0 +1,82 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import { expect, test } from 'vitest';
+
+/**
+ * These assert on the stylesheet's TEXT, not on rendered layout.
+ *
+ * jsdom applies no CSS from an imported stylesheet, so computed-style
+ * assertions here would pass against an empty rule and prove nothing. What
+ * these can honestly guarantee is that the declarations spec §7.5 and §7.10
+ * require are present and have not been dropped by a later edit. Whether the
+ * resulting layout actually looks right is verified in a real browser, not
+ * here.
+ */
+const css = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8');
+
+test('the wheel scales rather than reflowing on narrow viewports', () => {
+  // spec §7.10: reflowing a radial layout means redesigning it.
+  expect(css).toMatch(/--wheel-scale/);
+  expect(css).toMatch(/@media \(max-width: 432px\)/);
+  expect(css).toMatch(/--wheel-scale:\s*calc\(\(100vw - 32px\) \/ 400\)/);
+  expect(css).toMatch(/\.track_controller\s*\{[^}]*transform:\s*scale\(var\(--wheel-scale\)\)/s);
+});
+
+test('the scaled wheel occupies its real footprint, not 400px', () => {
+  // Otherwise a shrunken wheel leaves a 400px hole in the layout below it.
+  expect(css).toMatch(/\.wheel_frame\s*\{[^}]*calc\(var\(--wheel-size\) \* var\(--wheel-scale\)\)/s);
+});
+
+test('the page cannot scroll sideways at any width', () => {
+  expect(css).toMatch(/html,\s*\n?body\s*\{[^}]*overflow:\s*hidden/s);
+});
+
+test('transport controls keep a 44px hit area independent of painted size', () => {
+  // A 4%-wide control on a wheel scaled to 320px paints at about 13px.
+  // Dividing by the wheel scale cancels the parent transform, so the hit area
+  // is 44 DEVICE pixels rather than 44 scaled ones.
+  expect(css).toMatch(/width:\s*calc\(44px \/ var\(--wheel-scale\)\)/);
+  expect(css).toMatch(/height:\s*calc\(44px \/ var\(--wheel-scale\)\)/);
+});
+
+test('the hover reveal is gated on a hover-capable pointer', () => {
+  // spec §7.5: on touch, mouseleave can hide the controls permanently.
+  expect(css).toMatch(/@media \(hover: hover\)/);
+  const gated = css.slice(css.indexOf('@media (hover: hover)'));
+  expect(gated).toMatch(/opacity:\s*0;/);
+});
+
+test('the controls are not hidden outside that media query', () => {
+  // The fade must not leak into the ungated rules, or touch users lose the
+  // transport entirely.
+  const beforeHoverQuery = css.slice(0, css.indexOf('@media (hover: hover)'));
+  expect(beforeHoverQuery).not.toMatch(/\.control[^{]*\{[^}]*opacity:\s*0;/s);
+});
+
+test('keyboard focus reveals the controls even without hover', () => {
+  expect(css).toMatch(/:focus-visible/);
+});
+
+test('reduced motion stops the marquee as well as the ring', () => {
+  expect(css).toMatch(/@media \(prefers-reduced-motion: reduce\)/);
+  const reduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce)'));
+  expect(reduced).toMatch(/animation:\s*none/);
+});
+
+test('the WebGL overlay composites with the video rather than covering it', () => {
+  expect(css).toMatch(/\.ring-canvas\s*\{[^}]*mix-blend-mode/s);
+  expect(css).toMatch(/\.ring-canvas\s*\{[^}]*pointer-events:\s*none/s);
+});
+
+test('no stylesheet asset reference is absolute', () => {
+  // Global Constraint: the build must work under any path prefix.
+  const urls = [...css.matchAll(/url\((['"]?)([^'")]+)\1\)/g)].map((m) => m[2]!);
+  expect(urls.length).toBeGreaterThan(0);
+  for (const url of urls) expect(url.startsWith('/')).toBe(false);
+});
+
+test('the commercial 2017 faces are not referenced', () => {
+  expect(css).not.toMatch(/DharmaGothicC/i);
+  expect(css).not.toMatch(/FlamaCondensed/i);
+  expect(css).not.toMatch(/\.otf/i);
+});

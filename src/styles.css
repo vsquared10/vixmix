@@ -1,15 +1,82 @@
-/* Ported in Task 7 from public/static/styles/main.css (working tree). */
-html,
-body {
-  margin: 0;
-  padding: 0;
-  height: 100%;
-  background: #000;
+/* ---------------------------------------------------------------------------
+   vixmix — ported from the 2017 stylesheet.
+
+   The geometry here is the original's, verbatim: a 400px circle, six 20-degree
+   wedges, hand-tuned label offsets. Spec §3 forbids redesign, and the 2019
+   `responsive` branch is the evidence for why: it tried re-deriving these
+   percentages and abandoned the attempt with the alternate values commented
+   out in place.
+
+   Typography is the one intended departure. The 2017 faces (Dharma Gothic C,
+   Flama Condensed) are retail commercial fonts whose desktop licences do not
+   cover web embedding, so they are replaced by open equivalents. The lost true
+   italic is the visible difference.
+--------------------------------------------------------------------------- */
+
+@font-face {
+  font-family: 'Big Shoulders Display';
+  src: url('./assets/fonts/big-shoulders-display.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
 }
 
-/* Static stand-in for the shader ring: no WebGL, or reduced motion requested.
-   The 2017 resting state was a plain circle, so this reads as the product at
-   rest rather than as a missing feature. */
+@font-face {
+  font-family: 'Barlow Condensed';
+  src: url('./assets/fonts/barlow-condensed.woff2') format('woff2');
+  font-weight: 500;
+  font-display: swap;
+}
+
+:root {
+  /* 1 at desktop; shrinks the whole wheel on narrow viewports (spec §7.10). */
+  --wheel-scale: 1;
+  --wheel-size: 400px;
+  --display-font: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
+  --ui-font: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+}
+
+html,
+body {
+  height: 100%;
+  margin: 0;
+  padding: 0;
+  background: #000;
+  overflow: hidden;
+}
+
+.holder {
+  width: 100%;
+  height: 100%;
+  position: relative;
+  overflow: hidden;
+}
+
+/* The muted YouTube wallpaper. Scaled and blurred so the video reads as a
+   backdrop rather than as something to watch, and so its letterboxing and
+   branding fall outside the viewport. */
+#player,
+#player iframe {
+  height: 100%;
+  width: 100%;
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border: 0;
+  transform: scale(1.5);
+  filter: blur(2px) grayscale(75%);
+  pointer-events: none;
+}
+
+/* The transparent WebGL overlay. It reacts to the audio and composites with
+   the video; per spec §5.2 it can never read the video's pixels. */
+.ring-canvas {
+  position: absolute !important;
+  inset: 0;
+  z-index: 1;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+
 .ring-fallback {
   position: absolute;
   top: 50%;
@@ -20,5 +87,327 @@ body {
   border: 2px solid;
   border-radius: 50%;
   opacity: 0.8;
+  z-index: 1;
   pointer-events: none;
+}
+
+.ui_layer {
+  position: relative;
+  z-index: 2;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+/* Takes the wheel's ACTUAL (scaled) footprint, so a shrunken wheel does not
+   leave 400px of empty layout behind it. */
+.wheel_frame {
+  position: relative;
+  width: calc(var(--wheel-size) * var(--wheel-scale));
+  height: calc(var(--wheel-size) * var(--wheel-scale));
+  flex: none;
+}
+
+.track_controller {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: var(--wheel-size);
+  height: var(--wheel-size);
+  transform: scale(var(--wheel-scale));
+  transform-origin: top left;
+}
+
+#outer_oval {
+  background-color: #141414;
+  width: 100%;
+  height: 100%;
+  border-radius: 200px;
+  position: absolute;
+}
+
+#inner_oval {
+  background-color: #000;
+  width: 340px;
+  height: 340px;
+  margin: 30px auto;
+  position: absolute;
+  border-radius: 170px;
+  border: #2f2f2f 1px solid;
+}
+
+.mood_tab,
+.progress {
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  border-radius: 200px;
+  clip: rect(0px, 400px, 400px, 200px);
+}
+
+.pie {
+  position: absolute;
+  width: 400px;
+  height: 400px;
+  border-radius: 200px;
+  clip: rect(0px, 200px, 400px, 0px);
+  background-color: #141414;
+  transition: background-color 0.3s;
+  padding: 0;
+  border: 0;
+  cursor: pointer;
+}
+
+.pie[data-unavailable='true'] {
+  cursor: pointer;
+  opacity: 0.55;
+}
+
+.mood_label {
+  position: absolute;
+  background-size: 100%;
+  background-repeat: no-repeat;
+  display: block;
+}
+
+.album_art {
+  position: absolute;
+  border-radius: 50%;
+  width: 33%;
+  height: 33%;
+  background-size: cover;
+  background-position: center;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+}
+
+.marquee {
+  margin: 30px auto;
+  white-space: nowrap;
+  overflow: hidden;
+  box-sizing: border-box;
+  position: absolute;
+  text-align: center;
+  height: 340px;
+  width: 340px;
+  border-radius: 170px;
+  pointer-events: none;
+}
+
+.marquee span {
+  display: inline-block;
+  padding-left: 100%;
+  animation: marquee 10s linear infinite;
+  animation-delay: 0.5s;
+  letter-spacing: 2px;
+}
+
+.marquee a {
+  text-decoration: none;
+  color: inherit;
+  pointer-events: auto;
+}
+
+@keyframes marquee {
+  0% {
+    transform: translate(0, 0);
+  }
+  100% {
+    transform: translate(-100%, 0);
+  }
+}
+
+#track_link {
+  font-size: 50pt;
+  font-family: var(--display-font);
+  color: #616161;
+  filter: opacity(75%);
+}
+
+#artist_link {
+  font-size: 20pt;
+  font-family: var(--display-font);
+  color: #fbfbfb;
+}
+
+.time {
+  font-family: var(--ui-font);
+  font-size: 12px;
+  letter-spacing: 2px;
+  color: #8e8e8e;
+  z-index: 1;
+  position: absolute;
+  right: 51.5%;
+}
+
+#remaining {
+  transform: rotate(-7deg);
+  top: 2.4%;
+}
+
+#progressed {
+  transform: rotate(7.5deg);
+  bottom: 2.2%;
+}
+
+.control,
+.heart,
+.new_video {
+  position: absolute;
+  background-size: 100%;
+  background-repeat: no-repeat;
+  background-color: transparent;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+/* The painted controls are 4%-9% of a 400px wheel, which is 16-36px at full
+   size and far less once scaled on a phone. This gives each one a 44px hit
+   area in DEVICE pixels regardless of how small it is painted — dividing by
+   the wheel scale cancels the transform the parent applies. */
+.control::after,
+.heart::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(44px / var(--wheel-scale));
+  height: calc(44px / var(--wheel-scale));
+  transform: translate(-50%, -50%);
+}
+
+#rewind {
+  left: 18.5%;
+  top: 48.5%;
+  width: 4%;
+  height: 10%;
+}
+
+.play,
+.pause {
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  width: 9%;
+  height: 9.5%;
+}
+
+#skip {
+  right: 18.5%;
+  top: 48.5%;
+  width: 4%;
+  height: 10%;
+}
+
+.heart {
+  left: 47.7%;
+  bottom: 23%;
+  width: 5%;
+  height: 5%;
+  filter: opacity(75%);
+}
+
+.new_video {
+  color: #fff;
+  bottom: 11%;
+  left: 50%;
+  transform: translateX(-50%);
+  font-size: 26pt;
+  font-family: var(--display-font);
+  background: none;
+  white-space: nowrap;
+}
+
+.footer {
+  position: relative;
+  text-align: center;
+  font-family: var(--ui-font);
+  font-size: 11px;
+  color: #fff;
+  z-index: 2;
+  padding: 4px 16px;
+}
+
+.footer a {
+  color: #fff;
+}
+
+.engine_error {
+  position: relative;
+  z-index: 2;
+  font-family: var(--ui-font);
+  font-size: 13px;
+  letter-spacing: 1px;
+  color: #ff9d9d;
+  text-align: center;
+  padding: 0 16px;
+}
+
+/* ---------------------------------------------------------------------------
+   Hover reveal — spec §7.5.
+
+   In 2017 the controls faded in on mouseenter and out on mouseleave. Touch
+   devices fire neither reliably, so on a phone the controls could disappear
+   after the first interaction with no way to bring them back. Gating the whole
+   behaviour on a real hover-capable pointer leaves them permanently visible
+   everywhere else. The desktop experience is unchanged.
+--------------------------------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) {
+  .control,
+  .heart {
+    opacity: 0;
+    transition: opacity 0.5s ease;
+  }
+
+  .track_controller:hover .control,
+  .track_controller:hover .heart,
+  .control:focus-visible,
+  .heart:focus-visible {
+    opacity: 1;
+  }
+
+  .pie:hover {
+    background-color: var(--mood-color);
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Mobile — spec §7.10.
+
+   Scale the assembly; never reflow it. Every hand-tuned relationship inside
+   the wheel survives untouched at any size. Only what sits OUTSIDE the wheel
+   stacks: the footer and any message.
+--------------------------------------------------------------------------- */
+@media (max-width: 432px) {
+  :root {
+    /* 16px gutter either side. */
+    --wheel-scale: calc((100vw - 32px) / 400);
+  }
+
+  .ui_layer {
+    justify-content: center;
+    gap: 4px;
+  }
+
+  .new_video {
+    font-size: 20pt;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .marquee span {
+    animation: none;
+    padding-left: 0;
+  }
+
+  .pie,
+  .control,
+  .heart {
+    transition: none;
+  }
 }

@@ -1,0 +1,79 @@
+/**
+ * The entire curation surface (spec §7.4).
+ *
+ * Both platforms are read by ID at load time, so adding a song on Audius or a
+ * video on YouTube appears on the next page load with no commit and no
+ * redeploy. That is the point: curation must not require a code change.
+ */
+export type MoodName = 'happy' | 'rage' | 'energetic' | 'chill' | 'sexy' | 'bummed';
+
+export type Mood = {
+  /** Empty until curated. An empty id means "this mood is not ready yet". */
+  audiusPlaylistId: string;
+  youtubePlaylistId: string;
+  /** Drives both the wheel tint and the shader. */
+  color: string;
+  /** Degrees around the wheel. The 2017 design is six 20-degree wedges. */
+  tabRotation: number;
+  /** Counter-rotation that keeps the label PNG upright. */
+  labelRotation: number;
+  /** Label placement inside the wedge, as 2017 percentages. */
+  label: { top: string; left: string; width: string; height: string };
+};
+
+/** Wheel order. The tab geometry depends on it, so it is not alphabetical. */
+export const MOOD_ORDER: readonly MoodName[] = ['happy', 'rage', 'energetic', 'chill', 'sexy', 'bummed'];
+
+export const MOODS: Record<MoodName, Mood> = {
+  happy: {
+    audiusPlaylistId: '',
+    youtubePlaylistId: 'PLGidR7UtSQlKmIFX2RtcR2LB5-WR3bK01',
+    color: 'rgb(69,207,130)',
+    tabRotation: 0,
+    labelRotation: -20,
+    label: { top: '3.4%', left: '37.3%', width: '7.5%', height: '7.5%' },
+  },
+  rage: {
+    audiusPlaylistId: '',
+    youtubePlaylistId: 'PLGidR7UtSQlJ9DwZoCSxts7zIln-hSF-I',
+    color: 'rgb(255,157,157)',
+    tabRotation: 20,
+    labelRotation: -42,
+    label: { top: '2.5%', left: '37.3%', width: '6%', height: '6%' },
+  },
+  energetic: {
+    audiusPlaylistId: '',
+    youtubePlaylistId: 'PLGidR7UtSQlIcgyxcxKDf9pdlYfFdZIhZ',
+    color: 'rgb(255,188,118)',
+    tabRotation: 40,
+    labelRotation: -65,
+    label: { top: '-0.4%', left: '38%', width: '8%', height: '11%' },
+  },
+  chill: {
+    audiusPlaylistId: '',
+    youtubePlaylistId: 'PLGidR7UtSQlJJwTMYGkBGrMzS_UHv0EcN',
+    color: 'rgb(112,181,204)',
+    tabRotation: 60,
+    labelRotation: -88,
+    label: { top: '1.6%', left: '37.9%', width: '3.5%', height: '8%' },
+  },
+  sexy: {
+    audiusPlaylistId: '',
+    youtubePlaylistId: 'PLGidR7UtSQlJVDIzfr9UN1Zr2A3js2aoN',
+    color: 'rgb(159,143,207)',
+    tabRotation: 80,
+    labelRotation: -108,
+    label: { top: '1%', left: '38.9%', width: '2.5%', height: '8%' },
+  },
+  bummed: {
+    audiusPlaylistId: '',
+    youtubePlaylistId: 'PLGidR7UtSQlIXCf_4_yOolK3fEHAk7qwO',
+    color: 'rgb(67,102,122)',
+    tabRotation: 100,
+    labelRotation: -130.6,
+    label: { top: '-1.7%', left: '39%', width: '6%', height: '11.3%' },
+  },
+};
+
+/** Shown before any mood is chosen, as in 2017. */
+export const DEFAULT_YOUTUBE_PLAYLIST = 'PLGidR7UtSQlI1CX_Ld2-YzusQ2ZEg1MlH';
