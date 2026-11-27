@@ -17,9 +17,13 @@ const css = readFileSync(resolve(process.cwd(), 'src/styles.css'), 'utf8');
 test('the wheel scales rather than reflowing on narrow viewports', () => {
   // spec §7.10: reflowing a radial layout means redesigning it.
   expect(css).toMatch(/--wheel-scale/);
-  expect(css).toMatch(/@media \(max-width: 432px\)/);
-  expect(css).toMatch(/--wheel-scale:\s*calc\(\(100vw - 32px\) \/ 400\)/);
   expect(css).toMatch(/\.track_controller\s*\{[^}]*transform:\s*scale\(var\(--wheel-scale\)\)/s);
+});
+
+test('the stylesheet does not try to compute the scale itself', () => {
+  // `calc((100vw - 32px) / 400)` is a length, not a ratio; scale() rejects it
+  // and the transform is dropped with no error. useWheelScale owns the value.
+  expect(css).not.toMatch(/--wheel-scale:\s*calc\([^)]*100vw/);
 });
 
 test('the scaled wheel occupies its real footprint, not 400px', () => {
@@ -28,7 +32,14 @@ test('the scaled wheel occupies its real footprint, not 400px', () => {
 });
 
 test('the page cannot scroll sideways at any width', () => {
-  expect(css).toMatch(/html,\s*\n?body\s*\{[^}]*overflow:\s*hidden/s);
+  expect(css).toMatch(/html,\s*\n?body,\s*\n?#root\s*\{[^}]*overflow:\s*hidden/s);
+});
+
+test('the React root is given a height', () => {
+  // Found in the browser: .holder is height:100%, which resolves against
+  // #root's auto height and collapses the whole layout into the top of the
+  // page. Nothing in jsdom or the build catches this.
+  expect(css).toMatch(/#root\s*\{[^}]*height:\s*100%/s);
 });
 
 test('transport controls keep a 44px hit area independent of painted size', () => {

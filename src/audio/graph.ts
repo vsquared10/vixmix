@@ -48,8 +48,28 @@ export function createAudioGraph(fftSize: number = DEFAULT_FFT_SIZE): AudioGraph
   analyser.connect(context.destination);
 
   const bins = new Uint8Array(analyser.frequencyBinCount);
+  const previousBins = new Uint8Array(analyser.frequencyBinCount);
+  let hasSampled = false;
+  let flux = 0;
 
-  let latest: SpectralFeatures | null = null;
+  /**
+   * Meyda ships a `spectralFlux` extractor, but it needs a previous frame the
+   * analyzer never supplies: it throws inside `onaudioprocess` on every
+   * callback, which in a browser means thousands of uncaught TypeErrors a
+   * minute. Flux is therefore computed here, from the same bins the ring
+   * already reads — half-wave rectified spectral difference, normalised to
+   * roughly 0..1.
+   */
+  function computeFlux(): number {
+    let sum = 0;
+    for (let i = 0; i < bins.length; i += 1) {
+      const delta = (bins[i] ?? 0) - (previousBins[i] ?? 0);
+      if (delta > 0) sum += delta;
+    }
+    return sum / (bins.length * 255);
+  }
+
+  let meydaFeatures: { centroid: number; loudness: number } | null = null;
 
   /**
    * Meyda needs a real Web Audio implementation. It is absent under jsdom and
@@ -63,15 +83,11 @@ export function createAudioGraph(fftSize: number = DEFAULT_FFT_SIZE): AudioGraph
       audioContext: context,
       source: mediaSource,
       bufferSize: MEYDA_BUFFER_SIZE,
-      featureExtractors: ['spectralCentroid', 'spectralFlux', 'loudness'],
-      callback: (features: {
-        spectralCentroid?: number;
-        spectralFlux?: number;
-        loudness?: { total?: number };
-      }) => {
-        latest = {
+      // Deliberately no 'spectralFlux': see computeFlux above.
+      featureExtractors: ['spectralCentroid', 'loudness'],
+      callback: (features: { spectralCentroid?: number; loudness?: { total?: number } }) => {
+        meydaFeatures = {
           centroid: Number.isFinite(features.spectralCentroid) ? (features.spectralCentroid as number) : 0,
-          flux: Number.isFinite(features.spectralFlux) ? (features.spectralFlux as number) : 0,
           loudness: Number.isFinite(features.loudness?.total) ? (features.loudness?.total as number) : 0,
         };
       },
@@ -88,10 +104,21 @@ export function createAudioGraph(fftSize: number = DEFAULT_FFT_SIZE): AudioGraph
     context,
     bins,
     sample() {
+      previousBins.set(bins);
       analyser.getByteFrequencyData(bins);
+      flux = hasSampled ? computeFlux() : 0;
+      hasSampled = true;
     },
     features() {
-      return latest;
+      // Null only before anything has been measured at all. Once sampling has
+      // started, flux is always available even where Meyda is not, so the ring
+      // still has something to respond to.
+      if (!hasSampled && !meydaFeatures) return null;
+      return {
+        centroid: meydaFeatures?.centroid ?? 0,
+        loudness: meydaFeatures?.loudness ?? 0,
+        flux,
+      };
     },
     async resume() {
       // Review Focus 3: Chrome's autoplay policy and iOS Safari both hand back

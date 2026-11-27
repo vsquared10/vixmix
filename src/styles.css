@@ -28,7 +28,10 @@
 }
 
 :root {
-  /* 1 at desktop; shrinks the whole wheel on narrow viewports (spec §7.10). */
+  /* Set as a unitless number by useWheelScale (spec §7.10). It cannot be
+     computed in CSS: (100vw - 32px) / 400 is a LENGTH, and scale() requires a
+     number, so the declaration would be invalid and silently dropped. This is
+     the fallback for the first paint and for a no-JS render. */
   --wheel-scale: 1;
   --wheel-size: 400px;
   --display-font: 'Big Shoulders Display', 'Arial Narrow', sans-serif;
@@ -36,7 +39,8 @@
 }
 
 html,
-body {
+body,
+#root {
   height: 100%;
   margin: 0;
   padding: 0;
@@ -384,11 +388,6 @@ body {
    stacks: the footer and any message.
 --------------------------------------------------------------------------- */
 @media (max-width: 432px) {
-  :root {
-    /* 16px gutter either side. */
-    --wheel-scale: calc((100vw - 32px) / 400);
-  }
-
   .ui_layer {
     justify-content: center;
     gap: 4px;

@@ -25,11 +25,13 @@ class FakeNode {
 class FakeAnalyser extends FakeNode {
   fftSize = 2048;
   smoothingTimeConstant = 0.8;
+  /** Lets a test produce a different spectrum on the next sample. */
+  level = 1;
   get frequencyBinCount() {
     return this.fftSize / 2;
   }
   getByteFrequencyData(target: Uint8Array) {
-    for (let i = 0; i < target.length; i += 1) target[i] = i % 256;
+    for (let i = 0; i < target.length; i += 1) target[i] = Math.min(255, (i % 256) * this.level);
   }
 }
 
@@ -136,9 +138,38 @@ test('resume() is a no-op on an already running context', async () => {
   expect(ctx.resumeCalls).toBe(1);
 });
 
-test('features() returns null before any Meyda callback', () => {
+test('features() returns null before anything has been sampled', () => {
   const graph = createAudioGraph();
   expect(graph.features()).toBeNull();
+});
+
+test('features() reports spectral flux computed from successive samples', () => {
+  // Meyda's own spectralFlux extractor needs a previous frame the analyzer
+  // never supplies, and throws inside onaudioprocess on every single callback
+  // — thousands of uncaught TypeErrors per minute in a real browser. Flux is
+  // computed here instead, from the same bins the ring already reads.
+  const graph = createAudioGraph(1024);
+
+  graph.sample();
+  const first = graph.features();
+  expect(first).not.toBeNull();
+  // The fake analyser writes the same ramp every call, so a second identical
+  // frame means no spectral change at all.
+  graph.sample();
+  expect(graph.features()!.flux).toBe(0);
+});
+
+test('flux rises when the spectrum changes between frames', () => {
+  const graph = createAudioGraph(1024);
+  graph.sample();
+  graph.sample();
+  expect(graph.features()!.flux).toBe(0);
+
+  // A louder frame than the last one is exactly what flux measures.
+  lastContext().analyser.level = 3;
+  graph.sample();
+
+  expect(graph.features()!.flux).toBeGreaterThan(0);
 });
 
 test('dispose() closes the context and disconnects the nodes', async () => {

@@ -9,6 +9,7 @@ import { MoodWheel } from './ui/MoodWheel';
 import { ProgressArc } from './ui/ProgressArc';
 import { TrackMeta } from './ui/TrackMeta';
 import { Transport } from './ui/Transport';
+import { useWheelScale } from './ui/useWheelScale';
 import { Ring } from './viz/Ring';
 import { useYouTubePlayer } from './youtube/useYouTubePlayer';
 
@@ -41,6 +42,9 @@ export function App() {
   const [mood, setMood] = useState<MoodName>(OPENING_MOOD);
   const [tracks, setTracks] = useState<Track[]>([]);
   const [state, setState] = useState<LoadState>('loading');
+
+  // Keeps the wheel inside the viewport on a phone (spec §7.10).
+  useWheelScale();
 
   const wallpaper = useYouTubePlayer(PLAYER_ID);
   const engine = useAudioEngine(graph, tracks);

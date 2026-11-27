@@ -47,6 +47,7 @@ function RingMesh({ graph, color }: VisualizerProps) {
       uColor: { value: new Color(color) },
       uRadius: { value: RING.radius },
       uBars: { value: RING.bars },
+      uBinCount: { value: graph.bins.length },
       uBarWidth: { value: RING.barWidth },
       uBarScale: { value: RING.barScale },
       uAlpha: { value: RING.alpha },
@@ -64,6 +65,7 @@ function RingMesh({ graph, color }: VisualizerProps) {
 
     uniforms.uResolution.value.set(size.width, size.height);
     uniforms.uColor.value.set(color);
+    uniforms.uBinCount.value = graph.bins.length;
 
     // Meyda is an enhancement: when it is unavailable features() is null and
     // these terms stay at zero, which leaves exactly the 2017 geometry.
