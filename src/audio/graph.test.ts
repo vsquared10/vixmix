@@ -1,0 +1,192 @@
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
+import { createAudioGraph } from './graph';
+import { audiusSource } from './source';
+import type { AudioSource } from './source';
+
+/**
+ * jsdom implements no Web Audio at all, so the graph is exercised against a
+ * fake that records the wiring. The assertions are about the shape of the
+ * graph the production code builds — which node connects to which — because
+ * that wiring is exactly what goes wrong silently: a MediaElementSource that
+ * never reaches the analyser produces no error, just a dead visualizer.
+ */
+class FakeNode {
+  connected: FakeNode[] = [];
+  disconnectCalls = 0;
+  connect(target: FakeNode) {
+    this.connected.push(target);
+    return target;
+  }
+  disconnect() {
+    this.disconnectCalls += 1;
+  }
+}
+
+class FakeAnalyser extends FakeNode {
+  fftSize = 2048;
+  smoothingTimeConstant = 0.8;
+  get frequencyBinCount() {
+    return this.fftSize / 2;
+  }
+  getByteFrequencyData(target: Uint8Array) {
+    for (let i = 0; i < target.length; i += 1) target[i] = i % 256;
+  }
+}
+
+class FakeAudioContext {
+  state: AudioContextState = 'suspended';
+  destination = new FakeNode();
+  analyser = new FakeAnalyser();
+  mediaSource = new FakeNode();
+  resumeCalls = 0;
+  closeCalls = 0;
+  sampleRate = 48_000;
+  createAnalyser() {
+    return this.analyser;
+  }
+  createMediaElementSource() {
+    return this.mediaSource;
+  }
+  async resume() {
+    this.resumeCalls += 1;
+    this.state = 'running';
+  }
+  async close() {
+    this.closeCalls += 1;
+    this.state = 'closed';
+  }
+}
+
+let created: FakeAudioContext[] = [];
+
+beforeEach(() => {
+  created = [];
+  vi.stubGlobal(
+    'AudioContext',
+    class {
+      constructor() {
+        const ctx = new FakeAudioContext();
+        created.push(ctx);
+        return ctx as unknown as AudioContext;
+      }
+    },
+  );
+});
+
+afterEach(() => {
+  vi.unstubAllGlobals();
+  vi.restoreAllMocks();
+});
+
+const lastContext = () => created[created.length - 1]!;
+
+test('the audio element has crossorigin="anonymous"', () => {
+  // Global Constraint: without this, createMediaElementSource yields an
+  // analyser of zeros and the visualizer is silently dead.
+  const graph = createAudioGraph();
+  expect(graph.element.getAttribute('crossorigin')).toBe('anonymous');
+});
+
+test('connects element source -> analyser -> destination', () => {
+  const graph = createAudioGraph();
+  const ctx = lastContext();
+
+  expect(ctx.mediaSource.connected).toContain(ctx.analyser);
+  expect(ctx.analyser.connected).toContain(ctx.destination);
+  expect(graph.context).toBe(ctx as unknown as AudioContext);
+});
+
+test('sample() fills bins to analyser.frequencyBinCount', () => {
+  const graph = createAudioGraph(1024);
+
+  expect(lastContext().analyser.fftSize).toBe(1024);
+  expect(graph.bins).toHaveLength(512);
+  expect(graph.bins.every((b) => b === 0)).toBe(true);
+
+  graph.sample();
+
+  expect(graph.bins.some((b) => b !== 0)).toBe(true);
+});
+
+test('sample() reuses the same buffer rather than allocating per frame', () => {
+  const graph = createAudioGraph();
+  const before = graph.bins;
+  graph.sample();
+  expect(graph.bins).toBe(before);
+});
+
+test('resume() resumes a suspended context', async () => {
+  // Review Focus 3: iOS Safari and Chrome's autoplay policy start the context
+  // suspended; the 2017 code never resumed it, so play looked dead.
+  const graph = createAudioGraph();
+  const ctx = lastContext();
+  expect(ctx.state).toBe('suspended');
+
+  await graph.resume();
+
+  expect(ctx.resumeCalls).toBe(1);
+  expect(ctx.state).toBe('running');
+});
+
+test('resume() is a no-op on an already running context', async () => {
+  const graph = createAudioGraph();
+  const ctx = lastContext();
+  await graph.resume();
+  await graph.resume();
+  expect(ctx.resumeCalls).toBe(1);
+});
+
+test('features() returns null before any Meyda callback', () => {
+  const graph = createAudioGraph();
+  expect(graph.features()).toBeNull();
+});
+
+test('dispose() closes the context and disconnects the nodes', async () => {
+  const graph = createAudioGraph();
+  const ctx = lastContext();
+
+  await graph.dispose();
+
+  expect(ctx.closeCalls).toBe(1);
+  expect(ctx.mediaSource.disconnectCalls).toBeGreaterThan(0);
+  expect(ctx.analyser.disconnectCalls).toBeGreaterThan(0);
+});
+
+test('dispose() is idempotent', async () => {
+  const graph = createAudioGraph();
+  await graph.dispose();
+  await graph.dispose();
+  expect(lastContext().closeCalls).toBe(1);
+});
+
+// ---- the seam, spec §7.2 ----
+
+test('audiusSource.resolve delegates to the Audius client', async () => {
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(() =>
+      Promise.resolve(
+        new Response(JSON.stringify({ data: ['https://api.audius.co'] }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        }),
+      ),
+    ),
+  );
+
+  await expect(audiusSource.resolve('J5NMd')).resolves.toBe(
+    'https://api.audius.co/v1/tracks/J5NMd/stream?app_name=vixmix',
+  );
+});
+
+test('AudioSource is satisfiable without Audius, so a second source is an addition', () => {
+  // The seam is only real if something that is not Audius can implement it and
+  // be used identically. Spec §7.2 names this as what makes a future
+  // SoundCloud shelf a non-event rather than a rewrite.
+  const fileSource: AudioSource = {
+    resolve: (trackId) => Promise.resolve(`blob:local/${trackId}`),
+  };
+
+  expect(fileSource.resolve).toBeTypeOf('function');
+  return expect(fileSource.resolve('abc')).resolves.toBe('blob:local/abc');
+});
