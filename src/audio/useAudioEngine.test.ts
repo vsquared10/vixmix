@@ -1,0 +1,213 @@
+import { act, renderHook, waitFor } from '@testing-library/react';
+import { expect, test, vi } from 'vitest';
+import type { Track } from '../audius/types';
+import type { AudioGraph } from './graph';
+import type { AudioSource } from './source';
+import { useAudioEngine } from './useAudioEngine';
+
+function makeTrack(id: string): Track {
+  return {
+    id,
+    title: `Title ${id}`,
+    artist: `Artist ${id}`,
+    artworkUrl: null,
+    permalink: `https://audius.co/x/${id}`,
+    durationSec: 100,
+  };
+}
+
+const TRACKS = ['a', 'b', 'c', 'd'].map(makeTrack);
+
+function makeGraph() {
+  const element = new Audio();
+  let state: AudioContextState = 'suspended';
+  const resumes: number[] = [];
+  const graph: AudioGraph = {
+    element,
+    context: {
+      get state() {
+        return state;
+      },
+    } as unknown as AudioContext,
+    bins: new Uint8Array(8),
+    sample: () => undefined,
+    features: () => null,
+    resume: async () => {
+      resumes.push(1);
+      state = 'running';
+    },
+    dispose: async () => undefined,
+  };
+  return { graph, element, resumes, contextState: () => state };
+}
+
+function fakeSource(): AudioSource & { calls: string[] } {
+  const calls: string[] = [];
+  return {
+    calls,
+    resolve: async (trackId: string) => {
+      calls.push(trackId);
+      return `https://stream.test/${trackId}`;
+    },
+  };
+}
+
+function setCurrentTime(element: HTMLAudioElement, value: number) {
+  Object.defineProperty(element, 'currentTime', { configurable: true, value });
+}
+function setDuration(element: HTMLAudioElement, value: number) {
+  Object.defineProperty(element, 'duration', { configurable: true, value });
+}
+
+test('selects a first track so the UI has something to show, without playing', async () => {
+  const { graph } = makeGraph();
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+  expect(result.current.isPlaying).toBe(false);
+});
+
+test('toggle() resumes a suspended context before playing', async () => {
+  // Review Focus 3: the 2017 build never resumed the context, so the first
+  // press of play did nothing on Chrome and iOS Safari.
+  const { graph, element, resumes, contextState } = makeGraph();
+  const play = vi.spyOn(element, 'play');
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+
+  expect(contextState()).toBe('suspended');
+  await act(async () => result.current.toggle());
+
+  expect(resumes).toHaveLength(1);
+  expect(play).toHaveBeenCalled();
+  expect(result.current.isPlaying).toBe(true);
+});
+
+test('toggle() pauses when already playing', async () => {
+  const { graph, element } = makeGraph();
+  const pause = vi.spyOn(element, 'pause');
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+
+  await act(async () => result.current.toggle());
+  await act(async () => result.current.toggle());
+
+  expect(pause).toHaveBeenCalled();
+  expect(result.current.isPlaying).toBe(false);
+});
+
+test('the engine resolves stream URLs through the injected AudioSource', async () => {
+  // Ruling PF3: if the engine called the Audius client directly, the §7.2 seam
+  // would be decorative and a second source unreachable.
+  const { graph, element } = makeGraph();
+  const source = fakeSource();
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, source));
+
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+  await act(async () => result.current.toggle());
+
+  expect(source.calls.length).toBeGreaterThan(0);
+  expect(element.src).toBe(`https://stream.test/${result.current.track!.id}`);
+});
+
+test('skip() advances to a different track', async () => {
+  const { graph } = makeGraph();
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+  const first = result.current.track!.id;
+
+  await act(async () => result.current.skip());
+
+  await waitFor(() => expect(result.current.track!.id).not.toBe(first));
+});
+
+test('back() returns to the previously played track', async () => {
+  const { graph } = makeGraph();
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+  const first = result.current.track!.id;
+
+  await act(async () => result.current.skip());
+  await waitFor(() => expect(result.current.track!.id).not.toBe(first));
+  await act(async () => result.current.back());
+
+  await waitFor(() => expect(result.current.track!.id).toBe(first));
+});
+
+test('the track ending advances automatically', async () => {
+  const { graph, element } = makeGraph();
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+  const first = result.current.track!.id;
+
+  await act(async () => {
+    element.dispatchEvent(new Event('ended'));
+  });
+
+  await waitFor(() => expect(result.current.track!.id).not.toBe(first));
+});
+
+test('timeupdate reports progress and a NaN duration never escapes', async () => {
+  // Review Focus 5
+  const { graph, element } = makeGraph();
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+
+  setCurrentTime(element, 12.6);
+  setDuration(element, Number.NaN);
+  await act(async () => {
+    element.dispatchEvent(new Event('timeupdate'));
+  });
+
+  expect(result.current.progress).toBeCloseTo(12.6);
+  expect(Number.isNaN(result.current.duration)).toBe(false);
+});
+
+test('a stream error surfaces in error and leaves the transport usable', async () => {
+  // Review Focus 4: a 404 or dropped connection on one track must not lock
+  // the transport.
+  const { graph, element } = makeGraph();
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+  const broken = result.current.track!.id;
+
+  await act(async () => {
+    element.dispatchEvent(new Event('error'));
+  });
+
+  await waitFor(() => expect(result.current.error).toBeTruthy());
+  expect(result.current.isPlaying).toBe(false);
+
+  await act(async () => result.current.skip());
+  await waitFor(() => expect(result.current.track!.id).not.toBe(broken));
+  expect(result.current.error).toBeNull();
+});
+
+test('tracks=[] leaves track null and toggle() a no-op', async () => {
+  // Review Focus 1: the spec ships placeholder playlist IDs, so an empty mood
+  // is the guaranteed first run.
+  const { graph, element } = makeGraph();
+  const play = vi.spyOn(element, 'play');
+  const source = fakeSource();
+  const { result } = renderHook(() => useAudioEngine(graph, [], source));
+
+  await act(async () => result.current.toggle());
+
+  expect(result.current.track).toBeNull();
+  expect(result.current.isPlaying).toBe(false);
+  expect(play).not.toHaveBeenCalled();
+  expect(source.calls).toHaveLength(0);
+});
+
+test('swapping the track list resets to the new list', async () => {
+  const { graph } = makeGraph();
+  const { result, rerender } = renderHook(({ tracks }) => useAudioEngine(graph, tracks, fakeSource()), {
+    initialProps: { tracks: TRACKS },
+  });
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+
+  const replacement = [makeTrack('z')];
+  rerender({ tracks: replacement });
+
+  await waitFor(() => expect(result.current.track!.id).toBe('z'));
+});
