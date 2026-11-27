@@ -416,6 +416,7 @@ test('absent WebGL context renders RingFallback, not an empty area', …)
 
 // spec §9 — the contract, not the toggle
 test('Ring and RingFallback are both assignable to Visualizer', …)
+```
 
 - [ ] **Step 2: Run to verify they fail** — Expected: FAIL.
 
