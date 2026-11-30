@@ -2,6 +2,7 @@ import { Canvas, useFrame, useThree } from '@react-three/fiber';
 import { useMemo, useRef } from 'react';
 import { Vector2 } from 'three';
 import { createFftTexture, updateFftTexture } from './fftTexture';
+import { layoutResolution } from './resolution';
 import { setShaderColor, toShaderColor } from './shaderColor';
 import fragmentShader from './ring.frag?raw';
 import vertexShader from './ring.vert?raw';
@@ -37,13 +38,23 @@ function prefersReducedMotion(): boolean {
 const clamp01 = (n: number) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
 
 function RingMesh({ graph, color }: VisualizerProps) {
-  const { size } = useThree();
+  const { size, gl } = useThree();
   const texture = useMemo(() => createFftTexture(graph.bins), [graph.bins]);
   const smoothed = useRef({ brightness: 0, motion: 0 });
 
+  // The shader works in the layer's UNTRANSFORMED pixel space, so that the one
+  // `scale(var(--wheel-scale))` on `.visualizer_layer` shrinks the ring by the
+  // same factor it shrinks the wheel. See resolution.ts for why `size` alone is
+  // the wrong reading. Recomputed only when R3F re-measures, which a window
+  // resize always triggers, so this costs one layout read per resize.
+  const resolution = useMemo(
+    () => layoutResolution(gl.domElement.parentElement ?? gl.domElement, size),
+    [gl, size],
+  );
+
   const uniforms = useMemo(
     () => ({
-      uResolution: { value: new Vector2(size.width, size.height) },
+      uResolution: { value: new Vector2(resolution.width, resolution.height) },
       uFft: { value: texture },
       uColor: { value: toShaderColor(color) },
       uRadius: { value: RING.radius },
@@ -64,7 +75,7 @@ function RingMesh({ graph, color }: VisualizerProps) {
     graph.sample();
     updateFftTexture(texture, graph.bins);
 
-    uniforms.uResolution.value.set(size.width, size.height);
+    uniforms.uResolution.value.set(resolution.width, resolution.height);
     setShaderColor(uniforms.uColor.value, color);
     uniforms.uBinCount.value = graph.bins.length;
 
@@ -121,6 +132,14 @@ export const Ring: Visualizer = ({ graph, color }) => {
       aria-hidden="true"
       gl={{ alpha: true, antialias: true, premultipliedAlpha: false }}
       dpr={[1, 2]}
+      // react-use-measure defaults to getBoundingClientRect, which reports this
+      // layer's TRANSFORM-SCALED size. three.js then writes that size to the
+      // canvas's CSS width/height, so below 520px of viewport height the canvas
+      // shrank to a fraction of its 800px box while staying anchored to the
+      // box's top-left — putting the ring's centre up and left of the wheel's.
+      // `offsetSize` measures the layout box instead, which the transform does
+      // not touch, so the canvas keeps filling the layer and stays concentric.
+      resize={{ offsetSize: true }}
       orthographic
       style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
     >
