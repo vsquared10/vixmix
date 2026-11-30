@@ -91,8 +91,12 @@ export function createAudioGraph(fftSize: number = DEFAULT_FFT_SIZE): AudioGraph
       featureExtractors: ['spectralCentroid', 'loudness'],
       callback: (features: { spectralCentroid?: number; loudness?: { total?: number } }) => {
         meydaFeatures = {
-          centroid: Number.isFinite(features.spectralCentroid) ? (features.spectralCentroid as number) : 0,
-          loudness: Number.isFinite(features.loudness?.total) ? (features.loudness?.total as number) : 0,
+          centroid: Number.isFinite(features.spectralCentroid)
+            ? (features.spectralCentroid as number)
+            : 0,
+          loudness: Number.isFinite(features.loudness?.total)
+            ? (features.loudness?.total as number)
+            : 0,
         };
       },
     }) as unknown as { start(): void; stop(): void };

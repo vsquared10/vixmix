@@ -8,7 +8,11 @@
  * `rng` is injectable so selection is deterministic under test; nothing in
  * production passes it.
  */
-export function pickNext<T>(items: T[], currentIndex: number | null, rng: () => number = Math.random): number {
+export function pickNext<T>(
+  items: T[],
+  currentIndex: number | null,
+  rng: () => number = Math.random,
+): number {
   if (items.length === 0) return -1;
   if (items.length === 1) return 0;
 

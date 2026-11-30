@@ -8,7 +8,13 @@ import { DataTexture, NearestFilter, RedFormat, UnsignedByteType } from 'three';
  * between bins would smear 400 discrete bars into a gradient.
  */
 export function createFftTexture(bins: Uint8Array): DataTexture {
-  const texture = new DataTexture(new Uint8Array(bins.length), bins.length, 1, RedFormat, UnsignedByteType);
+  const texture = new DataTexture(
+    new Uint8Array(bins.length),
+    bins.length,
+    1,
+    RedFormat,
+    UnsignedByteType,
+  );
   texture.minFilter = NearestFilter;
   texture.magFilter = NearestFilter;
   texture.needsUpdate = true;

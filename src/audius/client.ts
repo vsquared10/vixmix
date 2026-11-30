@@ -23,7 +23,9 @@ async function resolveHost(): Promise<string> {
       const body: unknown = await res.json();
       const hosts = (body as { data?: unknown })?.data;
       if (Array.isArray(hosts)) {
-        const first = hosts.find((h): h is string => typeof h === 'string' && h.startsWith('https://'));
+        const first = hosts.find(
+          (h): h is string => typeof h === 'string' && h.startsWith('https://'),
+        );
         if (first) return first.replace(/\/+$/, '');
       }
       return FALLBACK_HOST;
@@ -93,7 +95,8 @@ function toTrack(raw: RawTrack): Track {
     artist: typeof raw.user?.name === 'string' && raw.user.name ? raw.user.name : 'Unknown artist',
     artworkUrl: pickArtwork(raw.artwork),
     permalink: toPermalink(raw.permalink),
-    durationSec: typeof raw.duration === 'number' && Number.isFinite(raw.duration) ? raw.duration : 0,
+    durationSec:
+      typeof raw.duration === 'number' && Number.isFinite(raw.duration) ? raw.duration : 0,
   };
 }
 
@@ -122,7 +125,10 @@ export async function fetchPlaylistTracks(playlistId: string): Promise<Track[]> 
   const raw = (body as { data?: unknown })?.data;
   if (!Array.isArray(raw)) return [];
 
-  return raw.filter((t): t is RawTrack => typeof t === 'object' && t !== null).filter(isPlayable).map(toTrack);
+  return raw
+    .filter((t): t is RawTrack => typeof t === 'object' && t !== null)
+    .filter(isPlayable)
+    .map(toTrack);
 }
 
 /**

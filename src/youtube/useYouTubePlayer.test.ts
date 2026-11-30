@@ -1,6 +1,11 @@
 import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
-import { __resetIframeApiCache, type PlayerConfig, type YouTubeApi, type YouTubePlayer } from './iframeApi';
+import {
+  __resetIframeApiCache,
+  type PlayerConfig,
+  type YouTubeApi,
+  type YouTubePlayer,
+} from './iframeApi';
 import { useYouTubePlayer } from './useYouTubePlayer';
 
 /** Records every interaction in order, so "shuffle after ready" is asserted

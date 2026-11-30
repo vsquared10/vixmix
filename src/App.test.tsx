@@ -104,9 +104,15 @@ test('a mood with an empty Audius playlist says so and does not crash', async ()
 test('an uncurated mood is marked unavailable on the wheel', async () => {
   render(<App />);
   await waitFor(() =>
-    expect(screen.getByRole('radio', { name: /rage/i })).toHaveAttribute('data-unavailable', 'true'),
+    expect(screen.getByRole('radio', { name: /rage/i })).toHaveAttribute(
+      'data-unavailable',
+      'true',
+    ),
   );
-  expect(screen.getByRole('radio', { name: /chill/i })).toHaveAttribute('data-unavailable', 'false');
+  expect(screen.getByRole('radio', { name: /chill/i })).toHaveAttribute(
+    'data-unavailable',
+    'false',
+  );
 });
 
 test('other moods still work after one fails to load', async () => {
@@ -176,7 +182,9 @@ test('audio and the ring still mount when the YouTube API is unavailable', async
   youtubeAvailable.value = false;
   render(<App />);
 
-  await waitFor(() => expect(screen.getByText(/Title AUD_happy-1|Title AUD_happy-2/)).toBeInTheDocument());
+  await waitFor(() =>
+    expect(screen.getByText(/Title AUD_happy-1|Title AUD_happy-2/)).toBeInTheDocument(),
+  );
   expect(screen.getByTestId('ring-fallback')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /play/i })).toBeInTheDocument();
 });

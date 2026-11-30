@@ -100,18 +100,23 @@ test('returns [] for a placeholder playlist id without calling the network', asy
 });
 
 test('throws on network failure', async () => {
-  vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) =>
-    String(input) === 'https://api.audius.co'
-      ? Promise.resolve(HOST_LIST.clone())
-      : Promise.reject(new TypeError('Failed to fetch')),
-  ));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: RequestInfo | URL) =>
+      String(input) === 'https://api.audius.co'
+        ? Promise.resolve(HOST_LIST.clone())
+        : Promise.reject(new TypeError('Failed to fetch')),
+    ),
+  );
   const { fetchPlaylistTracks } = await freshClient();
 
   await expect(fetchPlaylistTracks('Dv9QV')).rejects.toThrow();
 });
 
 test('a 429 from the playlist endpoint throws rather than resolving []', async () => {
-  mockFetch((url) => (url === 'https://api.audius.co' ? HOST_LIST : json({ error: 'slow down' }, 429)));
+  mockFetch((url) =>
+    url === 'https://api.audius.co' ? HOST_LIST : json({ error: 'slow down' }, 429),
+  );
   const { fetchPlaylistTracks } = await freshClient();
 
   await expect(fetchPlaylistTracks('Dv9QV')).rejects.toThrow(/429/);
@@ -144,12 +149,15 @@ test('skips tracks that cannot actually be streamed', async () => {
 
 test('host resolution falls back to api.audius.co when the list is unreachable', async () => {
   const seen: string[] = [];
-  vi.stubGlobal('fetch', vi.fn((input: RequestInfo | URL) => {
-    const url = String(input);
-    seen.push(url);
-    if (url === 'https://api.audius.co') return Promise.reject(new TypeError('offline'));
-    return Promise.resolve(json(fixture));
-  }));
+  vi.stubGlobal(
+    'fetch',
+    vi.fn((input: RequestInfo | URL) => {
+      const url = String(input);
+      seen.push(url);
+      if (url === 'https://api.audius.co') return Promise.reject(new TypeError('offline'));
+      return Promise.resolve(json(fixture));
+    }),
+  );
   const { fetchPlaylistTracks } = await freshClient();
 
   await fetchPlaylistTracks('Dv9QV');
@@ -158,7 +166,9 @@ test('host resolution falls back to api.audius.co when the list is unreachable',
 });
 
 test('host resolution happens once across repeated calls', async () => {
-  const spy = mockFetch((url) => (url === 'https://api.audius.co' ? HOST_LIST.clone() : json(fixture)));
+  const spy = mockFetch((url) =>
+    url === 'https://api.audius.co' ? HOST_LIST.clone() : json(fixture),
+  );
   const { fetchPlaylistTracks, trackStreamUrl } = await freshClient();
 
   await fetchPlaylistTracks('Dv9QV');

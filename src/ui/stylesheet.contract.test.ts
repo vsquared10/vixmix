@@ -28,7 +28,9 @@ test('the stylesheet does not try to compute the scale itself', () => {
 
 test('the scaled wheel occupies its real footprint, not 400px', () => {
   // Otherwise a shrunken wheel leaves a 400px hole in the layout below it.
-  expect(css).toMatch(/\.wheel_frame\s*\{[^}]*calc\(var\(--wheel-size\) \* var\(--wheel-scale\)\)/s);
+  expect(css).toMatch(
+    /\.wheel_frame\s*\{[^}]*calc\(var\(--wheel-size\) \* var\(--wheel-scale\)\)/s,
+  );
 });
 
 test('the page cannot scroll sideways at any width', () => {

@@ -95,9 +95,7 @@ test('Ring and RingFallback are interchangeable as Visualizer', () => {
   const renderers: Visualizer[] = [Ring, RingFallback];
 
   for (const Renderer of renderers) {
-    const { container, unmount } = render(
-      <Renderer graph={makeGraph()} color="rgb(69,207,130)" />,
-    );
+    const { container, unmount } = render(<Renderer graph={makeGraph()} color="rgb(69,207,130)" />);
     expect(container.firstChild).not.toBeNull();
     unmount();
   }

@@ -44,7 +44,9 @@ test('no asset reference inside the built CSS is absolute', () => {
   const cssFiles = walk(DIST).filter((f) => f.endsWith('.css'));
   expect(cssFiles.length).toBeGreaterThan(0);
   for (const file of cssFiles) {
-    const refs = [...readFileSync(file, 'utf8').matchAll(/url\((['"]?)([^'")]+)\1\)/g)].map((m) => m[2]!);
+    const refs = [...readFileSync(file, 'utf8').matchAll(/url\((['"]?)([^'")]+)\1\)/g)].map(
+      (m) => m[2]!,
+    );
     for (const ref of refs) {
       if (/^(https?:)?\/\//.test(ref) || ref.startsWith('data:')) continue;
       expect(ref.startsWith('/'), `absolute reference in ${file}: ${ref}`).toBe(false);

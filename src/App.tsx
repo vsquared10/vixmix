@@ -55,10 +55,7 @@ export function App() {
   // Which moods have no curated Audius playlist. Every mood ships this way
   // (spec §7.4), so the wheel says so rather than letting a visitor click into
   // silence.
-  const uncurated = useMemo(
-    () => MOOD_ORDER.filter((name) => !MOODS[name].audiusPlaylistId),
-    [],
-  );
+  const uncurated = useMemo(() => MOOD_ORDER.filter((name) => !MOODS[name].audiusPlaylistId), []);
 
   useEffect(() => {
     let cancelled = false;

@@ -36,7 +36,6 @@ function applyPlaylist(player: YouTubePlayer, playlistId: string) {
   player.setShuffle(true);
 }
 
-
 /**
  * The muted video wallpaper. Decoupled from audio by design (spec §7.5): it
  * shuffles independently and re-rolls without touching playback.

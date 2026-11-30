@@ -276,9 +276,12 @@ test('swapping between two single-track lists still switches track', async () =>
   // React then does not re-render, the load effect never re-runs, and the
   // hook keeps serving the OLD list's track with no stream attached.
   const { graph } = makeGraph();
-  const { result, rerender } = renderHook(({ tracks }) => useAudioEngine(graph, tracks, fakeSource()), {
-    initialProps: { tracks: [makeTrack('first')] },
-  });
+  const { result, rerender } = renderHook(
+    ({ tracks }) => useAudioEngine(graph, tracks, fakeSource()),
+    {
+      initialProps: { tracks: [makeTrack('first')] },
+    },
+  );
   await waitFor(() => expect(result.current.track?.id).toBe('first'));
 
   rerender({ tracks: [makeTrack('second')] });
@@ -302,9 +305,12 @@ test('a track list swap always attaches a stream for the new track', async () =>
 
 test('swapping the track list resets to the new list', async () => {
   const { graph } = makeGraph();
-  const { result, rerender } = renderHook(({ tracks }) => useAudioEngine(graph, tracks, fakeSource()), {
-    initialProps: { tracks: TRACKS },
-  });
+  const { result, rerender } = renderHook(
+    ({ tracks }) => useAudioEngine(graph, tracks, fakeSource()),
+    {
+      initialProps: { tracks: TRACKS },
+    },
+  );
   await waitFor(() => expect(result.current.track).not.toBeNull());
 
   const replacement = [makeTrack('z')];

@@ -52,5 +52,8 @@ test('an uncurated mood is still selectable but says so', () => {
   // spec §7.4 ships placeholder Audius ids, so every mood starts uncurated.
   render(<MoodWheel active="happy" onSelect={() => undefined} unavailable={['rage']} />);
   expect(screen.getByRole('radio', { name: /rage/i })).toHaveAttribute('data-unavailable', 'true');
-  expect(screen.getByRole('radio', { name: /chill/i })).toHaveAttribute('data-unavailable', 'false');
+  expect(screen.getByRole('radio', { name: /chill/i })).toHaveAttribute(
+    'data-unavailable',
+    'false',
+  );
 });

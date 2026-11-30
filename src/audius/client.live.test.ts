@@ -21,22 +21,26 @@ const live = test.skipIf(!process.env.VIXMIX_LIVE);
  * zeros and the product's core feature would be silently dead — no error, no
  * blank screen, just a flat ring.
  */
-live('stream URL survives the redirect chain with CORS and Range intact', { timeout: 30_000 }, async () => {
-  const tracks = await fetchPlaylistTracks('Dv9QV');
-  expect(tracks.length).toBeGreaterThan(0);
+live(
+  'stream URL survives the redirect chain with CORS and Range intact',
+  { timeout: 30_000 },
+  async () => {
+    const tracks = await fetchPlaylistTracks('Dv9QV');
+    expect(tracks.length).toBeGreaterThan(0);
 
-  const res = await fetch(await trackStreamUrl(tracks[0]!.id), {
-    headers: { Origin: 'https://example.com', Range: 'bytes=0-1023' },
-  });
+    const res = await fetch(await trackStreamUrl(tracks[0]!.id), {
+      headers: { Origin: 'https://example.com', Range: 'bytes=0-1023' },
+    });
 
-  expect(res.status).toBe(206);
-  expect(res.headers.get('content-type')).toContain('audio/mpeg');
-  expect(res.headers.get('access-control-allow-origin')).toBe('*');
-  // Range support is what makes seeking work, not just playing.
-  expect(res.headers.get('content-range')).toMatch(/^bytes 0-1023\/\d+$/);
+    expect(res.status).toBe(206);
+    expect(res.headers.get('content-type')).toContain('audio/mpeg');
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
+    // Range support is what makes seeking work, not just playing.
+    expect(res.headers.get('content-range')).toMatch(/^bytes 0-1023\/\d+$/);
 
-  await res.body?.cancel();
-});
+    await res.body?.cancel();
+  },
+);
 
 live('a real playlist yields playable, fully-populated tracks', { timeout: 30_000 }, async () => {
   const tracks = await fetchPlaylistTracks('Dv9QV');
