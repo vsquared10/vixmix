@@ -114,7 +114,11 @@ export function App() {
             {/* After the wedges, as in the 2017 markup: rendered before them,
                 120 degrees of opaque mood tab paints over the arc. */}
             <MoodWheel active={mood} onSelect={setMood} unavailable={uncurated} />
-            <ProgressArc progress={engine.progress} duration={engine.duration} />
+            <ProgressArc
+              progress={engine.progress}
+              duration={engine.duration}
+              onSeek={(ratio) => engine.seek(ratio * engine.duration)}
+            />
             <div className="oval" id="inner_oval" />
             <TrackMeta track={engine.track} />
             <Transport

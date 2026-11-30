@@ -1,8 +1,12 @@
+import { seekRatioFromPoint } from '../lib/seek';
 import { formatClock, formatRemaining } from '../lib/time';
 
 export type ProgressArcProps = {
   progress: number;
   duration: number;
+  /** Called with 0..1 when the arc is tapped. Required, so a parent cannot
+   *  render a visibly interactive arc that silently does nothing. */
+  onSeek(ratio: number): void;
 };
 
 /**
@@ -18,7 +22,7 @@ export type ProgressArcProps = {
  * `rotate(NaNdeg)` is an invalid transform that silently drops the whole
  * declaration (Review Focus 5).
  */
-export function ProgressArc({ progress, duration }: ProgressArcProps) {
+export function ProgressArc({ progress, duration, onSeek }: ProgressArcProps) {
   const safeDuration = Number.isFinite(duration) && duration > 0 ? duration : 0;
   const safeProgress = Number.isFinite(progress) && progress > 0 ? progress : 0;
   const ratio = safeDuration > 0 ? Math.min(1, safeProgress / safeDuration) : 0;
@@ -40,6 +44,23 @@ export function ProgressArc({ progress, duration }: ProgressArcProps) {
       <div className="time" id="remaining" data-testid="remaining">
         {formatRemaining(remaining)}
       </div>
+      {/* The tap target. A full 400px square on purpose: the geometry needs the
+          wheel's whole footprint to find its centre, and `clip-path` narrows
+          what actually receives the tap to the arc's own band without changing
+          the measured box. `pointerdown` rather than `click` so a drag off the
+          arc still registers where it started, which is how a scrub feels. */}
+      <div
+        className="seek_zone"
+        data-testid="seek-zone"
+        aria-hidden="true"
+        onPointerDown={(event) => {
+          const ratio = seekRatioFromPoint(
+            { x: event.clientX, y: event.clientY },
+            event.currentTarget.getBoundingClientRect(),
+          );
+          if (ratio !== null) onSeek(ratio);
+        }}
+      />
     </>
   );
 }

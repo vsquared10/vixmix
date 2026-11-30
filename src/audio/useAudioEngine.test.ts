@@ -318,3 +318,52 @@ test('swapping the track list resets to the new list', async () => {
 
   await waitFor(() => expect(result.current.track!.id).toBe('z'));
 });
+
+test('seek() moves playback to the requested second', () => {
+  const { graph, element } = makeGraph();
+  setDuration(element, 200);
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+
+  act(() => result.current.seek(75));
+
+  expect(element.currentTime).toBeCloseTo(75);
+  // Reported immediately rather than waiting for the next timeupdate, so the
+  // arc does not snap back under the tap.
+  expect(result.current.progress).toBeCloseTo(75);
+});
+
+test('seek() clamps to the track rather than passing a bad currentTime on', () => {
+  const { graph, element } = makeGraph();
+  setDuration(element, 200);
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+
+  act(() => result.current.seek(-30));
+  expect(result.current.progress).toBeCloseTo(0);
+
+  act(() => result.current.seek(5000));
+  expect(result.current.progress).toBeCloseTo(200);
+});
+
+test('seek() is a no-op before the duration is known', () => {
+  // `currentTime` is not settable until metadata has loaded; an <audio>
+  // element reports NaN duration until then (Review Focus 5).
+  const { graph, element } = makeGraph();
+  setDuration(element, Number.NaN);
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+
+  act(() => result.current.seek(40));
+
+  expect(result.current.progress).toBeCloseTo(0);
+  expect(element.currentTime).toBeCloseTo(0);
+});
+
+test('seek() ignores a value that is not a number', () => {
+  const { graph, element } = makeGraph();
+  setDuration(element, 200);
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+
+  act(() => result.current.seek(Number.NaN));
+
+  expect(Number.isNaN(result.current.progress)).toBe(false);
+  expect(Number.isNaN(element.currentTime)).toBe(false);
+});

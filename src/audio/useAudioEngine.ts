@@ -15,6 +15,8 @@ export type AudioEngine = {
   toggle(): void;
   skip(): void;
   back(): void;
+  /** Jump to a position in seconds. Clamped; a no-op before metadata loads. */
+  seek(seconds: number): void;
 };
 
 /**
@@ -74,7 +76,9 @@ export function useAudioEngine(
 
     const first = pickNext(tracks, null);
     generationRef.current += 1;
-    setSelection(first >= 0 ? { list: tracks, index: first, generation: generationRef.current } : null);
+    setSelection(
+      first >= 0 ? { list: tracks, index: first, generation: generationRef.current } : null,
+    );
   }, [tracks, element]);
 
   // Resolve and attach the stream for whatever track is current. Attaching
@@ -144,9 +148,41 @@ export function useAudioEngine(
     setSelection((previous) => {
       if (!previous) return previous;
       generationRef.current += 1;
-      return { list: previous.list, index: previousIndex, generation: generationRef.current };
+      return {
+        list: previous.list,
+        index: previousIndex,
+        generation: generationRef.current,
+      };
     });
   }, []);
+
+  /**
+   * `currentTime` is not settable until metadata has loaded — an `<audio>`
+   * element reports NaN duration until then, and assigning through that
+   * window either throws or is silently discarded. Guarding on a known
+   * duration covers both, and is the same guard the arc itself uses.
+   *
+   * Progress is set here rather than left to the next `timeupdate` so the arc
+   * does not snap back under the tap before the element catches up.
+   */
+  const seek = useCallback(
+    (seconds: number) => {
+      if (!Number.isFinite(seconds)) return;
+      const total = finite(element.duration);
+      if (total <= 0) return;
+
+      const target = Math.min(total, Math.max(0, seconds));
+      try {
+        element.currentTime = target;
+      } catch {
+        // A browser that refuses the assignment keeps its own position; the
+        // next timeupdate will overwrite the optimistic value below.
+        return;
+      }
+      setProgress(target);
+    },
+    [element],
+  );
 
   useEffect(() => {
     const onTimeUpdate = () => {
@@ -233,5 +269,5 @@ export function useAudioEngine(
     })();
   }, [track, isPlaying, element, graph]);
 
-  return { track, isPlaying, progress, duration, error, toggle, skip, back };
+  return { track, isPlaying, progress, duration, error, toggle, skip, back, seek };
 }

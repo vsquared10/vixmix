@@ -48,15 +48,32 @@
 
      NEXT VIDEO is deliberately NOT a knob. It is derived from the title, so
      tuning the title cannot leave it as the loudest text in the wheel. */
-  --title-size: 22px;
-  --artist-size: 8px;
-  --next-video-size: calc(var(--title-size) * 0.55);
+  --title-size: 24px;
+  --artist-size: 14px;
+  --next-video-size: calc(var(--title-size) * 0.8);
+
+  /* The gap between the title and the artist, baseline to baseline.
+
+     The two are one <span> split by a <br>, so what separates them is line
+     height. Stated in PX rather than as a unitless multiplier on purpose: a
+     multiplier is applied to each element's OWN font-size, so the gap would
+     shift every time you touched --title-size or --artist-size, which is the
+     coupling that made the earlier sizes so hard to judge. In px the gap
+     holds still while you tune the type.
+
+     Keep it above --title-size or the two lines start to overlap. */
+  --meta-gap: 28px;
 
   /* How far above the wheel's centre the track metadata sits. Anchoring to
      the centre rather than to the top edge means changing the type size
      moves the text's size, not its position. ~90px on a 400px wheel matches
      the original mock-up. */
-  --meta-rise: 90px;
+  --meta-rise: 100px;
+
+  /* NEXT VIDEO's distance from the bottom of the wheel, as a percentage of
+     the 400px wheel so it scales with everything else. 11% is the 2017
+     position. Its SIZE is --next-video-size above. */
+  --next-video-bottom: 11%;
 }
 
 html,
@@ -169,6 +186,9 @@ body,
   position: absolute;
   border-radius: 170px;
   border: #2f2f2f 1px solid;
+  /* Decorative, and it renders ABOVE the seek zone. Left interactive it ate
+     every tap inside radius 170, which is the inward half of the seek band. */
+  pointer-events: none;
 }
 
 /* Overlays the wheel exactly. It must be out of flow: as the only in-flow
@@ -223,6 +243,31 @@ body,
   background-color: #494949;
 }
 
+/* Tap-to-seek.
+
+   The element stays a full 400px square because seekRatioFromPoint derives the
+   wheel's centre from its bounding box, and `clip-path` does not change that
+   box — it only narrows what receives the tap. Without the clip the square
+   would cover the six mood wedges, which render BEFORE this and would stop
+   being clickable.
+
+   The band is the painted arc (radius 170-200) plus 20 units inward, so the
+   target stays usable once --wheel-scale shrinks it on a phone. These numbers
+   and the radii in src/lib/seek.ts describe the same ring; change them
+   together.
+
+   Two declarations: the polygon is the left half and works everywhere, and the
+   donut replaces it where `path()` is supported. An engine without `path()`
+   drops the second as invalid and keeps the first, so the wedges are never
+   swallowed — the radius check rejects the inner region either way. */
+.seek_zone {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+  clip-path: polygon(0 0, 50% 0, 50% 100%, 0 100%);
+  clip-path: path('M 200,0 A 200,200 0 0 0 200,400 L 200,350 A 150,150 0 0 1 200,50 Z');
+}
+
 .mood_label {
   position: absolute;
   background-size: 100%;
@@ -269,7 +314,10 @@ body,
 .marquee span {
   display: inline-block;
   flex: none;
-  padding-left: 100%;
+  /* Inherited by #track_link and #artist_link, so both lines are the same
+     height and the gap between them is exactly this value. */
+  line-height: var(--meta-gap);
+  padding-left: 80%;
   animation: marquee 10s linear infinite;
   animation-delay: 0.5s;
   letter-spacing: 2px;
@@ -393,7 +441,7 @@ body,
 
 .new_video {
   color: #fff;
-  bottom: 11%;
+  bottom: var(--next-video-bottom);
   left: 50%;
   transform: translateX(-50%);
   /* Derived from --title-size so it can never outgrow the track metadata.
@@ -470,7 +518,6 @@ body,
     justify-content: center;
     gap: 4px;
   }
-
 }
 
 @media (prefers-reduced-motion: reduce) {
