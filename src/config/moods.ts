@@ -15,7 +15,19 @@ export type Mood = {
   color: string;
   /** Degrees around the wheel. The 2017 design is six 20-degree wedges. */
   tabRotation: number;
-  /** Counter-rotation that keeps the label PNG upright. */
+  /**
+   * Counter-rotation applied to the label artwork.
+   *
+   * NOT a correction to upright — the words deliberately follow the wheel,
+   * from near-horizontal at the first wedge to past vertical at the last.
+   * Each tab-*.png also has a rotation BAKED IN, curved to the arc of the
+   * wedge it was drawn for, so the angle on screen is
+   * `tabRotation + 20 + labelRotation + the artwork's own angle`.
+   *
+   * That last term is invisible here, so moving a mood to another wedge
+   * carries the wrong baked rotation with it and this value has to be
+   * re-derived. moods.test.ts pins the result per slot.
+   */
   labelRotation: number;
   /** Label placement inside the wedge, as 2017 percentages. */
   label: { top: string; left: string; width: string; height: string };
@@ -37,7 +49,7 @@ export const MOODS: Record<MoodName, Mood> = {
     youtubePlaylistId: 'PLGidR7UtSQlIcgyxcxKDf9pdlYfFdZIhZ',
     color: 'rgb(255,188,118)',
     tabRotation: 0,
-    labelRotation: -20,
+    labelRotation: -70.4,
     label: { top: '-0.4%', left: '38%', width: '8%', height: '11%' },
   },
   happy: {
@@ -45,7 +57,7 @@ export const MOODS: Record<MoodName, Mood> = {
     youtubePlaylistId: 'PLGidR7UtSQlKmIFX2RtcR2LB5-WR3bK01',
     color: 'rgb(69,207,130)',
     tabRotation: 20,
-    labelRotation: -42,
+    labelRotation: -16.5,
     label: { top: '3.4%', left: '37.3%', width: '7.5%', height: '7.5%' },
   },
   rage: {
@@ -53,7 +65,7 @@ export const MOODS: Record<MoodName, Mood> = {
     youtubePlaylistId: 'PLGidR7UtSQlJ9DwZoCSxts7zIln-hSF-I',
     color: 'rgb(255,157,157)',
     tabRotation: 40,
-    labelRotation: -65,
+    labelRotation: -40.1,
     label: { top: '2.5%', left: '37.3%', width: '6%', height: '6%' },
   },
   chill: {

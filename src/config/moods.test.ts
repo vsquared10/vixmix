@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { DEFAULT_YOUTUBE_PLAYLIST, MOOD_ORDER, MOODS, openingMood } from './moods';
+import { DEFAULT_YOUTUBE_PLAYLIST, MOOD_ORDER, MOODS, openingMood, type MoodName } from './moods';
 
 test('exactly six moods', () => {
   expect(Object.keys(MOODS)).toHaveLength(6);
@@ -90,4 +90,43 @@ test('the wheel order leads with energetic', () => {
 test('each mood tab sits 20 degrees further round the wheel', () => {
   // The 2017 design is six 20-degree wedges clipped out of one circle.
   expect(MOOD_ORDER.map((m) => MOODS[m].tabRotation)).toEqual([0, 20, 40, 60, 80, 100]);
+});
+
+/**
+ * The angle each mood word actually lands at on screen.
+ *
+ * Every tab-*.png has its word BAKED IN at a rotation, pre-set for the wedge
+ * it occupied in 2017 and curved to that wedge's arc. Nothing in the config
+ * says so, which is the trap: reordering the wheel moves tabRotation and
+ * labelRotation to the new slot, the config looks right, and the words come
+ * out at the wrong angles because the baked rotation travelled with the mood.
+ *
+ * Measured from each PNG's alpha channel by its principal axis. The
+ * ambiguity in that measurement is 180 degrees, resolved by the visible
+ * progression around the wheel: happy is near-horizontal, sexy is vertical.
+ */
+const BAKED_WORD_ANGLE: Record<MoodName, number> = {
+  happy: 4.8,
+  rage: 30.3,
+  energetic: 55.2,
+  chill: 75.7,
+  sexy: 93.4,
+  bummed: 120.0,
+};
+
+/** What the 2017 wheel put at each slot, slot 0 first. */
+const DESIGN_ANGLE_BY_SLOT = [4.8, 28.3, 50.2, 67.7, 85.4, 109.4];
+
+/** Nested rotations compose: the tab, then the constant 20deg pie rotation,
+ *  then the label, then whatever the artwork already had. */
+const PIE_ROTATION = 20;
+
+test('each mood word lands at the angle its slot had in the 2017 design', () => {
+  // This is the invariant a reorder has to preserve, and the one that is
+  // invisible in the config. Reordering is not done until this passes.
+  MOOD_ORDER.forEach((mood, slot) => {
+    const { tabRotation, labelRotation } = MOODS[mood];
+    const onScreen = tabRotation + PIE_ROTATION + labelRotation + BAKED_WORD_ANGLE[mood];
+    expect(onScreen, `${mood} in slot ${slot}`).toBeCloseTo(DESIGN_ANGLE_BY_SLOT[slot]!, 0);
+  });
 });
