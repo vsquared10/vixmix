@@ -49,7 +49,7 @@ export const MOODS: Record<MoodName, Mood> = {
     youtubePlaylistId: 'PLGidR7UtSQlIcgyxcxKDf9pdlYfFdZIhZ',
     color: 'rgb(255,188,118)',
     tabRotation: 0,
-    labelRotation: -70.4,
+    labelRotation: -66,
     label: { top: '-0.4%', left: '38%', width: '8%', height: '11%' },
   },
   happy: {
@@ -57,7 +57,7 @@ export const MOODS: Record<MoodName, Mood> = {
     youtubePlaylistId: 'PLGidR7UtSQlKmIFX2RtcR2LB5-WR3bK01',
     color: 'rgb(69,207,130)',
     tabRotation: 20,
-    labelRotation: -16.5,
+    labelRotation: -18,
     label: { top: '3.4%', left: '37.3%', width: '7.5%', height: '7.5%' },
   },
   rage: {

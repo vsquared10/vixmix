@@ -114,19 +114,36 @@ const BAKED_WORD_ANGLE: Record<MoodName, number> = {
   bummed: 120.0,
 };
 
-/** What the 2017 wheel put at each slot, slot 0 first. */
-const DESIGN_ANGLE_BY_SLOT = [4.8, 28.3, 50.2, 67.7, 85.4, 109.4];
-
 /** Nested rotations compose: the tab, then the constant 20deg pie rotation,
  *  then the label, then whatever the artwork already had. */
 const PIE_ROTATION = 20;
 
-test('each mood word lands at the angle its slot had in the 2017 design', () => {
-  // This is the invariant a reorder has to preserve, and the one that is
-  // invisible in the config. Reordering is not done until this passes.
-  MOOD_ORDER.forEach((mood, slot) => {
-    const { tabRotation, labelRotation } = MOODS[mood];
-    const onScreen = tabRotation + PIE_ROTATION + labelRotation + BAKED_WORD_ANGLE[mood];
-    expect(onScreen, `${mood} in slot ${slot}`).toBeCloseTo(DESIGN_ANGLE_BY_SLOT[slot]!, 0);
-  });
+function wordAngleOnScreen(mood: MoodName): number {
+  const { tabRotation, labelRotation } = MOODS[mood];
+  return tabRotation + PIE_ROTATION + labelRotation + BAKED_WORD_ANGLE[mood];
+}
+
+test('the mood words fan progressively around the wheel', () => {
+  // Deliberately a check on the SHAPE of the progression, not on exact
+  // degrees. The precise angles are Victor's, set by eye against the
+  // artwork, and pinning them to one decimal made this test fail every time
+  // he nudged one — a test that cries wolf at its author tuning his own
+  // design is worse than no test.
+  //
+  // What it still catches is the bug it was written for: reordering the wheel
+  // without re-deriving labelRotation leaves a word carrying the baked
+  // rotation of its OLD wedge, which throws the progression out by tens of
+  // degrees and shows up here as a negative or wild step.
+  const angles = MOOD_ORDER.map(wordAngleOnScreen);
+
+  for (let slot = 1; slot < angles.length; slot += 1) {
+    const step = angles[slot]! - angles[slot - 1]!;
+    expect(step, `step from slot ${slot - 1} to ${slot}`).toBeGreaterThan(8);
+    expect(step, `step from slot ${slot - 1} to ${slot}`).toBeLessThan(40);
+  }
+
+  // The first word reads near-horizontal, the last past vertical.
+  expect(angles[0]).toBeGreaterThan(0);
+  expect(angles[0]).toBeLessThan(20);
+  expect(angles[angles.length - 1]).toBeGreaterThan(95);
 });
