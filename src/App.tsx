@@ -3,7 +3,7 @@ import { createAudioGraph } from './audio/graph';
 import { useAudioEngine } from './audio/useAudioEngine';
 import { fetchPlaylistTracks } from './audius/client';
 import type { Track } from './audius/types';
-import { MOOD_ORDER, MOODS, type MoodName } from './config/moods';
+import { MOOD_ORDER, MOODS, openingMood, type MoodName } from './config/moods';
 import { Footer } from './ui/Footer';
 import { MoodWheel } from './ui/MoodWheel';
 import { ProgressArc } from './ui/ProgressArc';
@@ -16,8 +16,6 @@ import { useYouTubePlayer } from './youtube/useYouTubePlayer';
 /** The YouTube API replaces this element with its iframe, so React must never
  *  render children into it or re-key it. */
 const PLAYER_ID = 'player';
-
-const OPENING_MOOD: MoodName = 'happy';
 
 type LoadState = 'loading' | 'ready' | 'empty' | 'uncurated' | 'error';
 
@@ -39,7 +37,8 @@ export function App() {
   // One graph for the page's lifetime. Every visual reads this one analyser.
   const graph = useMemo(() => createAudioGraph(), []);
 
-  const [mood, setMood] = useState<MoodName>(OPENING_MOOD);
+  // Lazy initialiser: evaluated once, on the first render.
+  const [mood, setMood] = useState<MoodName>(() => openingMood(MOODS, MOOD_ORDER));
   const [tracks, setTracks] = useState<Track[]>([]);
   const [state, setState] = useState<LoadState>('loading');
 

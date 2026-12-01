@@ -22,7 +22,14 @@ export type Mood = {
 };
 
 /** Wheel order. The tab geometry depends on it, so it is not alphabetical. */
-export const MOOD_ORDER: readonly MoodName[] = ['happy', 'rage', 'energetic', 'chill', 'sexy', 'bummed'];
+export const MOOD_ORDER: readonly MoodName[] = [
+  'happy',
+  'rage',
+  'energetic',
+  'chill',
+  'sexy',
+  'bummed',
+];
 
 export const MOODS: Record<MoodName, Mood> = {
   happy: {
@@ -42,7 +49,7 @@ export const MOODS: Record<MoodName, Mood> = {
     label: { top: '2.5%', left: '37.3%', width: '6%', height: '6%' },
   },
   energetic: {
-    audiusPlaylistId: '',
+    audiusPlaylistId: 'bVQg5zK',
     youtubePlaylistId: 'PLGidR7UtSQlIcgyxcxKDf9pdlYfFdZIhZ',
     color: 'rgb(255,188,118)',
     tabRotation: 40,
@@ -77,3 +84,23 @@ export const MOODS: Record<MoodName, Mood> = {
 
 /** Shown before any mood is chosen, as in 2017. */
 export const DEFAULT_YOUTUBE_PLAYLIST = 'PLGidR7UtSQlI1CX_Ld2-YzusQ2ZEg1MlH';
+
+/**
+ * The mood the app opens on: the first curated one in wheel order, falling
+ * back to the first mood when nothing is curated yet.
+ *
+ * `happy` leads the wheel and is the intended landing mood, but curation
+ * arrives one playlist at a time, and opening on an uncurated mood means the
+ * first thing a visitor sees is "This mood is not curated yet". Reading the
+ * data instead of hard-coding a name means this corrects itself as moods are
+ * filled in — including settling back on `happy` once it is curated — with no
+ * code change and no redeploy.
+ *
+ * Takes its data rather than reading the module's own. Closing over MOODS
+ * made it disagree with any caller that substitutes the mood table — which
+ * App.test.tsx does — so the app opened on a different mood than the test had
+ * arranged, and the failure surfaced as four unrelated timeouts.
+ */
+export function openingMood(moods: Record<MoodName, Mood>, order: readonly MoodName[]): MoodName {
+  return order.find((mood) => moods[mood].audiusPlaylistId !== '') ?? 'happy';
+}

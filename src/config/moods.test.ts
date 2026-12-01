@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { DEFAULT_YOUTUBE_PLAYLIST, MOOD_ORDER, MOODS } from './moods';
+import { DEFAULT_YOUTUBE_PLAYLIST, MOOD_ORDER, MOODS, openingMood } from './moods';
 
 test('exactly six moods', () => {
   expect(Object.keys(MOODS)).toHaveLength(6);
@@ -27,12 +27,53 @@ test('each youtubePlaylistId is the 2017 ID, verbatim', () => {
   expect(DEFAULT_YOUTUBE_PLAYLIST).toBe('PLGidR7UtSQlI1CX_Ld2-YzusQ2ZEg1MlH');
 });
 
-test('every Audius playlist id is a placeholder awaiting curation', () => {
-  // spec §7.4 — the build must not block on curation, and an empty id is the
-  // documented signal for "this mood is not curated yet".
+/**
+ * Replaces 'every Audius playlist id is a placeholder awaiting curation'.
+ *
+ * That test asserted all six ids were '', which was true when the build
+ * shipped entirely uncurated (spec §7.4) and is false the moment Victor
+ * curates anything. It had become a test that fails on the project working as
+ * intended. What it was really protecting against survives below: shipping an
+ * id that is not his.
+ */
+
+/** Playlists used as sample data while developing. None belongs to Victor. */
+const SAMPLE_PLAYLIST_IDS = ['DOPRl', 'wz6bmm5', 'RpodEGK'];
+
+test('no development sample playlist reaches the shipped curation', () => {
+  // These are other people's rotating playlists. Shipping one presents someone
+  // else's selection as the curation, which is the product.
   for (const mood of MOOD_ORDER) {
-    expect(MOODS[mood].audiusPlaylistId).toBe('');
+    expect(SAMPLE_PLAYLIST_IDS).not.toContain(MOODS[mood].audiusPlaylistId);
   }
+});
+
+test('a curated playlist id is empty or a well-formed Audius hashid', () => {
+  // Empty is the documented "not curated yet" signal (spec §7.4). Anything
+  // else has to be a hashid, because a pasted URL or slug fails at runtime as
+  // a 404 that renders as an empty mood.
+  for (const mood of MOOD_ORDER) {
+    const id = MOODS[mood].audiusPlaylistId;
+    if (id === '') continue;
+    expect(id).toMatch(/^[A-Za-z0-9]{3,16}$/);
+  }
+});
+
+test('the app opens on a curated mood when there is one', () => {
+  // Otherwise the landing state is an error message while moods are still
+  // being curated: 'happy' is first in wheel order but need not be ready yet.
+  const curated = MOOD_ORDER.filter((mood) => MOODS[mood].audiusPlaylistId !== '');
+  if (curated.length > 0) {
+    expect(curated).toContain(openingMood(MOODS, MOOD_ORDER));
+  } else {
+    expect(openingMood(MOODS, MOOD_ORDER)).toBe(MOOD_ORDER[0]);
+  }
+});
+
+test('openingMood prefers wheel order, so it settles on happy once curated', () => {
+  expect(openingMood(MOODS, MOOD_ORDER)).toBe(
+    MOOD_ORDER.find((mood) => MOODS[mood].audiusPlaylistId !== '') ?? MOOD_ORDER[0],
+  );
 });
 
 test('the wheel order is the 2017 order, which the tab geometry depends on', () => {
