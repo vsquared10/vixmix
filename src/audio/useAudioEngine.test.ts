@@ -367,3 +367,88 @@ test('seek() ignores a value that is not a number', () => {
   expect(Number.isNaN(result.current.progress)).toBe(false);
   expect(Number.isNaN(element.currentTime)).toBe(false);
 });
+
+// ---- shuffled playback order ----
+
+/** Advances until `wanted` distinct tracks have been seen, collecting the
+ *  order they played in. Returns the sequence, including repeats. */
+async function playSequence(
+  result: { current: { track: { id: string } | null; skip(): void } },
+  steps: number,
+): Promise<string[]> {
+  const seen: string[] = [result.current.track!.id];
+  for (let i = 0; i < steps; i += 1) {
+    const before = result.current.track!.id;
+    await act(async () => result.current.skip());
+    await waitFor(() => expect(result.current.track!.id).not.toBe(before));
+    seen.push(result.current.track!.id);
+  }
+  return seen;
+}
+
+test('every track plays once before any track plays twice', async () => {
+  // This is what makes it a shuffle rather than a sampler. The old pickNext
+  // only guaranteed the NEXT track differed, so 'a','c','a','c','b' was a
+  // legal sequence and a track could go unheard for a long stretch.
+  const { graph } = makeGraph();
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+
+  const firstPass = (await playSequence(result, TRACKS.length - 1)).slice(0, TRACKS.length);
+
+  expect(new Set(firstPass).size).toBe(TRACKS.length);
+});
+
+test('reaching the end of the list starts a fresh pass rather than stopping', async () => {
+  const { graph } = makeGraph();
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+
+  // One full pass, then one more advance crosses the seam.
+  const sequence = await playSequence(result, TRACKS.length);
+
+  expect(sequence).toHaveLength(TRACKS.length + 1);
+  expect(result.current.track).not.toBeNull();
+});
+
+test('crossing the seam never replays the track that just finished', async () => {
+  // The one repeat a listener actually notices. Two tracks, so a naive
+  // reshuffle collides about half the time; several passes make the swap path
+  // overwhelmingly likely to be exercised, and the assertion holds for every
+  // possible shuffle either way.
+  const { graph } = makeGraph();
+  const pair = [makeTrack('x'), makeTrack('y')];
+  const { result } = renderHook(() => useAudioEngine(graph, pair, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+
+  for (let i = 0; i < 12; i += 1) {
+    const before = result.current.track!.id;
+    await act(async () => result.current.skip());
+    await waitFor(() => expect(result.current.track!.id).not.toBe(before));
+  }
+});
+
+test('a one-track list restarts that track instead of stalling', async () => {
+  // No alternative exists, so the repeat is unavoidable. What must not happen
+  // is a hang or a null track.
+  const { graph } = makeGraph();
+  const { result } = renderHook(() => useAudioEngine(graph, [makeTrack('solo')], fakeSource()));
+  await waitFor(() => expect(result.current.track?.id).toBe('solo'));
+
+  await act(async () => result.current.skip());
+
+  expect(result.current.track?.id).toBe('solo');
+});
+
+test('the track ending advances through the shuffled queue', async () => {
+  const { graph, element } = makeGraph();
+  const { result } = renderHook(() => useAudioEngine(graph, TRACKS, fakeSource()));
+  await waitFor(() => expect(result.current.track).not.toBeNull());
+  const first = result.current.track!.id;
+
+  await act(async () => {
+    element.dispatchEvent(new Event('ended'));
+  });
+
+  await waitFor(() => expect(result.current.track!.id).not.toBe(first));
+});
