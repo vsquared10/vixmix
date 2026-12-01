@@ -41,6 +41,12 @@ No router, no state library, no CSS framework.
 - **Curation is data, not code.** Playlist IDs are read by ID at load time so
   adding a song needs no commit and no redeploy. Do not hard-code track lists
   or invent playlist contents.
+
+  An Audius playlist must be **public**. A private one is invisible to the
+  unauthenticated v1 API, so the app sees an empty playlist and says "No tracks
+  in this mood yet" — indistinguishable from a genuinely empty one.
+  `node scripts/audius-playlists.mjs <handle>` lists the IDs, and reports
+  playable counts so a gated or private track does not look like a bug.
 - No framework churn. Nothing here needs a router or a state library.
 - No new runtime dependency without a reason written down in the decisions doc.
 
