@@ -64,12 +64,17 @@ also enforces two things that are easy to get wrong here:
   `public/static/03/Fonts/`, which is the only copy. The build ships Big
   Shoulders Display and Barlow Condensed instead, latin subset, self-hosted.
 
-  **Still outstanding:** 22 font blobs remain in git *history* from commits
-  predating this change. Untracking stops future distribution but does not
-  rewrite the past, so pushing this repository to a public GitHub remote would
-  still publish them. Purging them needs a history rewrite
-  (`git filter-repo --path-glob '*.otf' --invert-paths`), which rewrites every
-  commit hash and is a deliberate, separate decision.
+  **Resolved 2026-11-26.** The history was rewritten, not just the index.
+  Auditing first turned up more than fonts: `LeP_History.mp3` (9.4 MB), a
+  third-party illustration (`nicotine_by_senzune-dcpwehb.png`, 9.6 MB), a
+  `fisherman.jpg` of unknown provenance, and SoundCloud branding. All are
+  gone from every commit; `git fsck` is clean and `.git` went from 21 MB to
+  400 KB. A verified backup — an all-refs bundle plus a tar including the
+  gitignored originals — is at `../vixmix-prepurge-backup-20261126/`.
+
+  Every commit hash changed, which was harmless with no remote and a single
+  author. It stops being harmless the moment this is pushed, so the rewrite
+  had to happen first.
 
 ## Verifying a deploy
 
@@ -80,8 +85,23 @@ will not catch a regression:
 npm run build && mkdir -p /tmp/vx/vixmix && cp -R dist/. /tmp/vx/vixmix/ && (cd /tmp/vx && python3 -m http.server 5399)
 ```
 
-Then open `http://127.0.0.1:5399/vixmix/` and confirm: the wheel renders, both
-custom fonts load, and the network panel shows no 404s.
+Then open `http://127.0.0.1:5399/vixmix/` and confirm the wheel renders and
+audio plays.
+
+For the 404s, do not rely on the network panel. This checks every emitted file
+both ways — reachable under the prefix, and actually referenced by a bundle,
+so an orphan shows up too:
+
+```bash
+B=http://127.0.0.1:5399/vixmix/; BUN=$(cat /tmp/vx/vixmix/assets/*.js /tmp/vx/vixmix/assets/*.css)
+(cd /tmp/vx/vixmix && find . -type f | sed 's|^\./||') | while read -r f; do
+  printf '%-46s %s %s\n' "$f" "$(curl -s -o /dev/null -w '%{http_code}' "$B$f")" \
+    "$(printf '%s' "$BUN" | grep -qF "$(basename "$f")" && echo referenced || echo ORPHAN)"
+done
+```
+
+Last run (2026-12-01): 8 files, all 200, no orphans, no absolute `/assets`
+reference anywhere in the output.
 
 ## Curation
 
@@ -89,10 +109,16 @@ Playlists are read by ID at load time, so adding a song on Audius or a video
 on YouTube appears on the next page load — no commit, no redeploy.
 
 The one thing that *does* need a commit is wiring up a new Audius playlist for
-the first time: `src/config/moods.ts` ships every `audiusPlaylistId` as an
-empty string, which the app renders as "This mood is not curated yet." Paste
-the playlist's ID (the short code in its audius.co URL) into the matching
-entry.
+the first time. All six moods are curated as of 2026-12-01; an empty
+`audiusPlaylistId` renders as "This mood is not curated yet."
+
+The playlist ID is not the slug in its audius.co URL — the v1 API uses a
+hashid like `bVQg5zK`. `node scripts/audius-playlists.mjs <handle>` lists them
+paste-ready. It also reports how many tracks are actually PLAYABLE, which
+matters twice over: a **private** playlist is invisible to the
+unauthenticated API, and a **stream-gated** track needs request signing only
+the official SDK does. Either shows up as "No tracks in this mood yet", which
+reads like a bug and is not one.
 
 ## Runtime dependencies
 
