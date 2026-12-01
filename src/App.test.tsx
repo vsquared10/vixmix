@@ -20,18 +20,28 @@ vi.mock('./youtube/useYouTubePlayer', () => ({
 
 vi.mock('./config/moods', async () => {
   const actual = await vi.importActual<typeof import('./config/moods')>('./config/moods');
-  // The shipped config carries placeholder Audius ids by design (spec §7.4),
-  // so curated ids are injected here to exercise the populated path. `rage`
-  // is left uncurated on purpose — that is Review Focus 1.
+  // EVERY mood is pinned, not just the three these tests name.
+  //
+  // Overriding a few and letting the rest keep their real values coupled this
+  // file to Victor's curation: once the real config was curated and the wheel
+  // was reordered, the app opened on a mood no assertion here had arranged,
+  // and four tests failed as 5s timeouts pointing at nothing.
+  //
+  // `rage` is left uncurated on purpose — that is Review Focus 1.
   const MOODS = structuredClone(actual.MOODS);
-  MOODS.happy.audiusPlaylistId = 'AUD_happy';
-  MOODS.chill.audiusPlaylistId = 'AUD_chill';
+  for (const mood of actual.MOOD_ORDER) MOODS[mood].audiusPlaylistId = `AUD_${mood}`;
   MOODS.rage.audiusPlaylistId = '';
   return { ...actual, MOODS };
 });
 
 const { App } = await import('./App');
-const { MOODS } = await import('./config/moods');
+const { MOODS, MOOD_ORDER } = await import('./config/moods');
+
+/** The mood the app opens on, derived rather than named: openingMood() takes
+ *  the first curated mood in wheel order, so hard-coding it here would break
+ *  again the next time the wheel is reordered. */
+const OPENING = MOOD_ORDER[0]!;
+const OPENING_ID = `AUD_${OPENING}`;
 
 function track(id: string): Track {
   return {
@@ -118,7 +128,7 @@ test('an uncurated mood is marked unavailable on the wheel', async () => {
 test('other moods still work after one fails to load', async () => {
   // Review Focus 1
   fetchPlaylistTracks.mockImplementation((id: string) =>
-    id === 'AUD_happy' ? Promise.reject(new Error('429')) : Promise.resolve([track('ok')]),
+    id === OPENING_ID ? Promise.reject(new Error('429')) : Promise.resolve([track('ok')]),
   );
   render(<App />);
   await waitFor(() => expect(screen.getByTestId('engine-message')).toBeInTheDocument());
@@ -183,7 +193,7 @@ test('audio and the ring still mount when the YouTube API is unavailable', async
   render(<App />);
 
   await waitFor(() =>
-    expect(screen.getByText(/Title AUD_happy-1|Title AUD_happy-2/)).toBeInTheDocument(),
+    expect(screen.getByText(new RegExp(`Title ${OPENING_ID}-[12]`))).toBeInTheDocument(),
   );
   expect(screen.getByTestId('ring-fallback')).toBeInTheDocument();
   expect(screen.getByRole('button', { name: /play/i })).toBeInTheDocument();
@@ -191,17 +201,19 @@ test('audio and the ring still mount when the YouTube API is unavailable', async
 
 test('NEXT VIDEO re-rolls the wallpaper without changing the track', async () => {
   render(<App />);
-  await waitFor(() => expect(screen.getByText(/Title AUD_happy-/)).toBeInTheDocument());
-  const before = screen.getByText(/Title AUD_happy-/).textContent;
+  await waitFor(() =>
+    expect(screen.getByText(new RegExp(`Title ${OPENING_ID}-`))).toBeInTheDocument(),
+  );
+  const before = screen.getByText(new RegExp(`Title ${OPENING_ID}-`)).textContent;
 
   await userEvent.click(screen.getByRole('button', { name: /next video/i }));
 
   expect(nextVideo).toHaveBeenCalledTimes(1);
-  expect(screen.getByText(/Title AUD_happy-/).textContent).toBe(before);
+  expect(screen.getByText(new RegExp(`Title ${OPENING_ID}-`)).textContent).toBe(before);
 });
 
 test('the opening mood loads without any interaction', async () => {
   render(<App />);
-  await waitFor(() => expect(fetchPlaylistTracks).toHaveBeenCalledWith('AUD_happy'));
-  expect(loadPlaylist).toHaveBeenCalledWith(MOODS.happy.youtubePlaylistId);
+  await waitFor(() => expect(fetchPlaylistTracks).toHaveBeenCalledWith(OPENING_ID));
+  expect(loadPlaylist).toHaveBeenCalledWith(MOODS[OPENING].youtubePlaylistId);
 });

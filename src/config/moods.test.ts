@@ -76,8 +76,15 @@ test('openingMood prefers wheel order, so it settles on happy once curated', () 
   );
 });
 
-test('the wheel order is the 2017 order, which the tab geometry depends on', () => {
-  expect(MOOD_ORDER).toEqual(['happy', 'rage', 'energetic', 'chill', 'sexy', 'bummed']);
+test('the wheel order leads with energetic', () => {
+  // No longer the 2017 order. Victor moved energetic to the first wedge, which
+  // also makes it the mood the app opens on via openingMood().
+  //
+  // Reordering means moving tabRotation and labelRotation, because those
+  // describe the SLOT, not the mood. The label box stays with the mood: its
+  // width and height are the dimensions of that word's artwork. The invariant
+  // that actually matters is the even spacing asserted below.
+  expect(MOOD_ORDER).toEqual(['energetic', 'happy', 'rage', 'chill', 'sexy', 'bummed']);
 });
 
 test('each mood tab sits 20 degrees further round the wheel', () => {

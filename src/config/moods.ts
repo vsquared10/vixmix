@@ -23,41 +23,41 @@ export type Mood = {
 
 /** Wheel order. The tab geometry depends on it, so it is not alphabetical. */
 export const MOOD_ORDER: readonly MoodName[] = [
+  'energetic',
   'happy',
   'rage',
-  'energetic',
   'chill',
   'sexy',
   'bummed',
 ];
 
 export const MOODS: Record<MoodName, Mood> = {
-  happy: {
-    audiusPlaylistId: '',
-    youtubePlaylistId: 'PLGidR7UtSQlKmIFX2RtcR2LB5-WR3bK01',
-    color: 'rgb(69,207,130)',
-    tabRotation: 0,
-    labelRotation: -20,
-    label: { top: '3.4%', left: '37.3%', width: '7.5%', height: '7.5%' },
-  },
-  rage: {
-    audiusPlaylistId: '',
-    youtubePlaylistId: 'PLGidR7UtSQlJ9DwZoCSxts7zIln-hSF-I',
-    color: 'rgb(255,157,157)',
-    tabRotation: 20,
-    labelRotation: -42,
-    label: { top: '2.5%', left: '37.3%', width: '6%', height: '6%' },
-  },
   energetic: {
     audiusPlaylistId: 'bVQg5zK',
     youtubePlaylistId: 'PLGidR7UtSQlIcgyxcxKDf9pdlYfFdZIhZ',
     color: 'rgb(255,188,118)',
-    tabRotation: 40,
-    labelRotation: -65,
+    tabRotation: 0,
+    labelRotation: -20,
     label: { top: '-0.4%', left: '38%', width: '8%', height: '11%' },
   },
+  happy: {
+    audiusPlaylistId: '8zpW34P',
+    youtubePlaylistId: 'PLGidR7UtSQlKmIFX2RtcR2LB5-WR3bK01',
+    color: 'rgb(69,207,130)',
+    tabRotation: 20,
+    labelRotation: -42,
+    label: { top: '3.4%', left: '37.3%', width: '7.5%', height: '7.5%' },
+  },
+  rage: {
+    audiusPlaylistId: 'p5QyPwM',
+    youtubePlaylistId: 'PLGidR7UtSQlJ9DwZoCSxts7zIln-hSF-I',
+    color: 'rgb(255,157,157)',
+    tabRotation: 40,
+    labelRotation: -65,
+    label: { top: '2.5%', left: '37.3%', width: '6%', height: '6%' },
+  },
   chill: {
-    audiusPlaylistId: '',
+    audiusPlaylistId: 'aAG4y6z',
     youtubePlaylistId: 'PLGidR7UtSQlJJwTMYGkBGrMzS_UHv0EcN',
     color: 'rgb(112,181,204)',
     tabRotation: 60,
@@ -65,7 +65,7 @@ export const MOODS: Record<MoodName, Mood> = {
     label: { top: '1.6%', left: '37.9%', width: '3.5%', height: '8%' },
   },
   sexy: {
-    audiusPlaylistId: '',
+    audiusPlaylistId: 'mWlANA5',
     youtubePlaylistId: 'PLGidR7UtSQlJVDIzfr9UN1Zr2A3js2aoN',
     color: 'rgb(159,143,207)',
     tabRotation: 80,
@@ -73,7 +73,7 @@ export const MOODS: Record<MoodName, Mood> = {
     label: { top: '1%', left: '38.9%', width: '2.5%', height: '8%' },
   },
   bummed: {
-    audiusPlaylistId: '',
+    audiusPlaylistId: 'pGr6d9z',
     youtubePlaylistId: 'PLGidR7UtSQlIXCf_4_yOolK3fEHAk7qwO',
     color: 'rgb(67,102,122)',
     tabRotation: 100,
