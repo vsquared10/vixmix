@@ -73,7 +73,7 @@
   /* NEXT VIDEO's distance from the bottom of the wheel, as a percentage of
      the 400px wheel so it scales with everything else. 11% is the 2017
      position. Its SIZE is --next-video-size above. */
-  --next-video-bottom: 11%;
+  --next-video-bottom: 14%;
 }
 
 html,
@@ -280,8 +280,11 @@ body,
   border-radius: 50%;
   width: 33%;
   height: 33%;
-  background-size: cover;
-  background-position: center;
+  /* An <img> rather than a background-image, so a dead artwork url raises an
+     error this can fall back from. object-fit is the background-size: cover
+     equivalent; the circular crop comes from border-radius above. */
+  object-fit: cover;
+  object-position: center;
   top: 50%;
   left: 50%;
   transform: translate(-50%, -50%);

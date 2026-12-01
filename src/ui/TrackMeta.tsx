@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import { UI_ASSETS } from '../assets/manifest';
 import type { Track } from '../audius/types';
 
@@ -14,15 +15,35 @@ export type TrackMetaProps = {
  * visitor who wants to follow the artist.
  */
 export function TrackMeta({ track }: TrackMetaProps) {
-  const artwork = track?.artworkUrl ?? UI_ASSETS.albumPlaceholder;
+  /**
+   * The artwork url that failed, not a boolean.
+   *
+   * Audius serves artwork from creator nodes, which 404 or time out while the
+   * track itself still streams fine. A `background-image` could not see that
+   * at all — CSS backgrounds have no error event — so a dead url rendered as a
+   * black hole in the middle of the wheel. An <img> can report it.
+   *
+   * Remembering the url rather than a flag means the next track's artwork is
+   * tried on its own merits: a flag would latch, and one bad image would put
+   * every later track on the placeholder for the rest of the session. It also
+   * means a url already known to be dead is not offered again, which would
+   * flicker the placeholder out and back on every re-render.
+   */
+  const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const requested = track?.artworkUrl ?? null;
+  const artwork = requested && requested !== failedUrl ? requested : UI_ASSETS.albumPlaceholder;
 
   return (
     <>
-      <div
+      <img
         className="album_art"
         data-testid="album-art"
         aria-hidden="true"
-        style={{ backgroundImage: `url(${artwork})` }}
+        alt=""
+        src={artwork}
+        onError={() => {
+          if (requested) setFailedUrl(requested);
+        }}
       />
       <p className="marquee" id="track">
         <span className="meta">
