@@ -141,6 +141,24 @@ test('resume() resumes a suspended context', async () => {
   expect(ctx.state).toBe('running');
 });
 
+test("resume() also resumes Safari's 'interrupted' state", async () => {
+  // Safari implements a third state no other engine has. A context enters it
+  // when the tab is backgrounded, a call arrives, or another app takes audio
+  // focus. Guarding on 'suspended' alone leaves it interrupted forever, and
+  // the failure is silent in the worst way: element.play() still resolves,
+  // currentTime still advances and the UI reports playing, but the element's
+  // output has been captured by a context that is not running, so nothing
+  // reaches the speakers.
+  const graph = createAudioGraph();
+  const ctx = lastContext();
+  ctx.state = 'interrupted' as AudioContextState;
+
+  await graph.resume();
+
+  expect(ctx.resumeCalls).toBe(1);
+  expect(ctx.state).toBe('running');
+});
+
 test('resume() is a no-op on an already running context', async () => {
   const graph = createAudioGraph();
   const ctx = lastContext();

@@ -132,7 +132,16 @@ export function createAudioGraph(fftSize: number = DEFAULT_FFT_SIZE): AudioGraph
       // Review Focus 3: Chrome's autoplay policy and iOS Safari both hand back
       // a suspended context. The 2017 build never resumed it, so the play
       // button did nothing on first press.
-      if (context.state === 'suspended') await context.resume();
+      //
+      // Anything that is not already running, rather than 'suspended' alone.
+      // Safari has a third state, 'interrupted', that no other engine
+      // implements — entered when the tab is backgrounded, a call arrives, or
+      // another app takes audio focus. Guarding on 'suspended' left it
+      // interrupted forever, and the failure mode is the worst kind: because
+      // createMediaElementSource has already captured the element's output,
+      // play() still resolves and currentTime still advances, so the UI
+      // reports playing while nothing reaches the speakers.
+      if (context.state !== 'running') await context.resume();
     },
     async dispose() {
       if (disposed) return;
