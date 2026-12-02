@@ -59,6 +59,14 @@ No router, no state library, no CSS framework.
   shipped `keys.json` and 23 retail `.otf` fonts into every build.
 - **`public/static/03/` must never be deleted.** Gitignored, 4.6MB, and the
   only copy of the design assets and the original mock-up.
+- **Every bundled asset has a line in `ATTRIBUTION.md`.** Nothing enters the
+  repository without one. `LICENSE` says which files the MIT licence covers —
+  the fonts (OFL 1.1), the placeholder photograph (Unsplash) and the 2017
+  design artwork (reserved) are all outside it.
+- **The OFL text must travel with the fonts.** `src/assets/fonts/OFL.txt` is
+  the only thing stating their terms: subsetting to woff2 stripped the licence
+  records the originals carried internally. Deleting it puts the project out
+  of compliance.
 - **Never track or ship `*.otf` / `*.ttf`.** Dharma Gothic C (Flat-It) and
   Flama Condensed (Feliciano Type) are commercial desktop licences with no
   redistribution right. They are replaced on the web by Big Shoulders Display
