@@ -128,6 +128,31 @@ test('sample() reuses the same buffer rather than allocating per frame', () => {
   expect(graph.bins).toBe(before);
 });
 
+test('the audio element is attached to the document', async () => {
+  // Safari will not route a DETACHED media element through
+  // createMediaElementSource. The node is created, play() resolves,
+  // currentTime advances and the transport reports playing — and the audio
+  // goes nowhere. Confirmed in Safari on the deployed site: the identical
+  // graph is audible with the element in the DOM and silent without it.
+  //
+  // It is hidden, so this costs nothing visually, and the <audio> element
+  // this app uses is never a user-facing control — the wheel is.
+  const graph = createAudioGraph();
+  expect(document.body.contains(graph.element)).toBe(true);
+  expect(graph.element.hidden).toBe(true);
+});
+
+test('dispose() removes the audio element from the document', async () => {
+  // Otherwise every mood switch or remount leaks a hidden <audio> that still
+  // holds a stream.
+  const graph = createAudioGraph();
+  expect(document.body.contains(graph.element)).toBe(true);
+
+  await graph.dispose();
+
+  expect(document.body.contains(graph.element)).toBe(false);
+});
+
 test('resume() resumes a suspended context', async () => {
   // Review Focus 3: iOS Safari and Chrome's autoplay policy start the context
   // suspended; the 2017 code never resumed it, so play looked dead.

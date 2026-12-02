@@ -76,6 +76,11 @@ No router, no state library, no CSS framework.
   iframe API are the only network dependencies.
 - `<audio>` needs `crossorigin="anonymous"`. Without it the analyser silently
   returns zeros and the visualizer flatlines with no error anywhere.
+- **The `<audio>` element must stay in the document.** Safari will not route a
+  detached media element through `createMediaElementSource`: the node is
+  created, `play()` resolves, `currentTime` advances and the UI reports
+  playing, while nothing reaches the speakers. It is appended hidden in
+  `createAudioGraph` and removed in `dispose`. Both halves have tests.
 
 ## Styling
 

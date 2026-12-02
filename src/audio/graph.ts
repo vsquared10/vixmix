@@ -36,6 +36,23 @@ const MEYDA_BUFFER_SIZE = 512;
 export function createAudioGraph(fftSize: number = DEFAULT_FFT_SIZE): AudioGraph {
   const element = new Audio();
   element.setAttribute('crossorigin', 'anonymous');
+
+  /**
+   * In the document, not detached. This is not housekeeping — Safari will not
+   * route a detached media element through `createMediaElementSource`.
+   *
+   * The node is created without complaint, `play()` resolves, `currentTime`
+   * advances and the transport reports playing, while the audio goes nowhere.
+   * Nothing throws and nothing appears in the console, so the only symptom is
+   * silence that looks exactly like working playback. Confirmed in Safari on
+   * the deployed site: the identical graph is audible with the element in the
+   * DOM and silent without it.
+   *
+   * Hidden, because the wheel is the transport; this element is never a
+   * user-facing control.
+   */
+  element.hidden = true;
+  document.body.append(element);
   // 'metadata', not 'auto': a stream is attached before playback so the
   // duration readout and progress arc are correct, and metadata is all that
   // needs. 'auto' fetches the entire file — megabytes, on page load and again
@@ -153,6 +170,9 @@ export function createAudioGraph(fftSize: number = DEFAULT_FFT_SIZE): AudioGraph
       }
       element.pause();
       element.removeAttribute('src');
+      // Paired with the append above. Without this, every remount leaves a
+      // hidden <audio> in the document still holding a stream.
+      element.remove();
       mediaSource.disconnect();
       analyser.disconnect();
       if (context.state !== 'closed') await context.close();
