@@ -21,21 +21,57 @@ project should derail visibility of others."* A build failure here must not be
 able to fail the portfolio's build, and this project's dependencies — three.js,
 React, Meyda — must never enter the portfolio's tree.
 
-In the **portfolio's** `next.config.js`:
+In the **portfolio's** `next.config.ts` (Next 16, App Router):
 
-```js
-module.exports = {
+```ts
+const VIXMIX = "https://<vixmix-project>.vercel.app";
+
+const nextConfig: NextConfig = {
+  // ...whatever is already there
+
+  skipTrailingSlashRedirect: true,
+
+  async redirects() {
+    return [{ source: "/vixmix", destination: "/vixmix/", permanent: false }];
+  },
+
   async rewrites() {
     return [
-      { source: '/vixmix', destination: 'https://<vixmix-project>.vercel.app' },
-      { source: '/vixmix/:path*', destination: 'https://<vixmix-project>.vercel.app/:path*' },
+      { source: "/vixmix/", destination: `${VIXMIX}/` },
+      { source: "/vixmix/:path*", destination: `${VIXMIX}/:path*` },
     ];
   },
 };
 ```
 
-Both entries are needed: the bare `/vixmix` and the `:path*` form. With only
-the second, the entry URL itself 404s.
+**The trailing slash is the whole problem, and it is not obvious.**
+
+`base: './'` means the built `index.html` asks for `./assets/index-abc.js`.
+A browser resolves that against the directory of the current URL. At
+`victorvuleau.com/vixmix/` the directory is `/vixmix/` and the request goes to
+`/vixmix/assets/index-abc.js`, which the `:path*` rule forwards. At
+`victorvuleau.com/vixmix` — no slash — the directory is `/`, so the browser
+asks the portfolio for `/assets/index-abc.js` and gets its 404 page. The HTML
+arrives fine either way, which is what makes this confusing to debug: the page
+is blank, not missing.
+
+So the bare `/vixmix` has to redirect to `/vixmix/` rather than being rewritten
+directly. Next's default `trailingSlash: false` does the opposite — it strips
+the slash, which would bounce `/vixmix/` straight back and undo the redirect.
+`skipTrailingSlashRedirect` turns that normalisation off so the redirect can
+stand. It is site-wide: afterwards `/about` and `/about/` both return 200
+instead of one redirecting to the other, which matters only for canonical URLs.
+
+`permanent: false` on purpose. A 308 is cached hard by browsers and is
+unpleasant to walk back while the deployment is still settling.
+
+**The alternative**, if that site-wide flag is unwelcome: set Vite's `base` to
+`'/vixmix/'` instead of `'./'`. Asset URLs become absolute and the slash stops
+mattering, so the portfolio needs only the one `:path*` rewrite. The cost is
+that the artifact is then pinned to that path — the project's own
+`*.vercel.app` origin no longer renders, which makes the standalone deploy
+harder to debug. `scripts/check-dist.test.ts` would need its no-absolute-paths
+assertion changed to match.
 
 Vercel settings for the vixmix project: framework **Vite**, build command
 `npm run build`, output directory `dist`. Nothing else.
