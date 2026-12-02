@@ -29,14 +29,22 @@ test('dist/index.html exists and references hashed bundles', () => {
   expect(page).toMatch(/assets\/index-[A-Za-z0-9_-]+\.css/);
 });
 
-test('no asset reference in index.html is absolute', () => {
-  // An absolute path breaks the moment the site is served under /vixmix/,
-  // which is the actual deployment shape (spec §7.8).
+test('every asset reference in index.html carries the /vixmix/ prefix', () => {
+  // Replaces an assertion that no reference was absolute, which was the right
+  // rule while `base` was './'. Relative URLs resolve against the DIRECTORY of
+  // the page URL, so they worked at /vixmix/ and not at /vixmix — and forcing
+  // the slash with a redirect produced a loop, because Next matches
+  // `source: "/vixmix"` against `/vixmix/` too.
+  //
+  // The requirement is now the opposite: every reference must carry the
+  // prefix. A bare '/assets/...' would resolve against the PORTFOLIO's root
+  // and return its 404 page, which renders as a blank screen rather than as
+  // an error — the same silent failure, arrived at from the other direction.
   const refs = [...html().matchAll(/(?:src|href)="([^"]+)"/g)].map((m) => m[1]!);
   expect(refs.length).toBeGreaterThan(0);
   for (const ref of refs) {
     if (/^(https?:)?\/\//.test(ref) || ref.startsWith('data:') || ref.startsWith('#')) continue;
-    expect(ref.startsWith('/'), `absolute reference: ${ref}`).toBe(false);
+    expect(ref.startsWith('/vixmix/'), `not prefixed: ${ref}`).toBe(true);
   }
 });
 
@@ -49,7 +57,10 @@ test('no asset reference inside the built CSS is absolute', () => {
     );
     for (const ref of refs) {
       if (/^(https?:)?\/\//.test(ref) || ref.startsWith('data:')) continue;
-      expect(ref.startsWith('/'), `absolute reference in ${file}: ${ref}`).toBe(false);
+      // Same rule as the HTML: either prefixed, or relative to the CSS file,
+      // which resolves correctly because the stylesheet itself is prefixed.
+      const stays = ref.startsWith('/vixmix/') || !ref.startsWith('/');
+      expect(stays, `reference escapes the prefix in ${file}: ${ref}`).toBe(true);
     }
   }
 });

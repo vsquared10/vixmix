@@ -1,10 +1,24 @@
 import { defineConfig } from 'vitest/config';
 import react from '@vitejs/plugin-react';
 
-// base: './' is a Global Constraint — the built site must work under any path
-// prefix (e.g. victorvuleau.com/vixmix) with no absolute asset paths.
+// Absolute under the deployment prefix, not './'.
+//
+// Relative asset URLs resolve against the DIRECTORY of the page URL, so they
+// only work when the page ends in a slash. Guaranteeing that needed a redirect
+// from /vixmix to /vixmix/ in the portfolio — and Next matches
+// `source: "/vixmix"` against `/vixmix/` as well, so the slashed URL hit that
+// redirect and was sent to itself. A live redirect loop, 50 hops deep.
+//
+// Prefixing the assets makes the trailing slash irrelevant instead: /vixmix
+// and /vixmix/ both render, the portfolio needs one rewrite rule and no
+// site-wide trailing-slash flag, and the loop cannot be expressed at all.
+//
+// The cost is that the build is pinned to this path, so the project's own
+// *.vercel.app origin no longer renders it at the root. That origin is only
+// ever the rewrite target; `npm run dev` and the path-prefix check in
+// DEPLOY.md remain the ways to look at the thing directly.
 export default defineConfig({
-  base: './',
+  base: '/vixmix/',
   // Vite copies `publicDir` into dist verbatim, and its default is `public/`
   // — which in this repo is the entire legacy 2017 tree. That shipped
   // keys.json and all 23 retail .otf fonts into every build: a licensing
