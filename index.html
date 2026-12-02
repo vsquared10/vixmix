@@ -5,6 +5,17 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>vixmix</title>
     <meta name="description" content="Curated mood playlists with a real-time audio visualizer." />
+    <!--
+      The same build is reachable at its own *.vercel.app origin and under the
+      portfolio's /vixmix/ prefix, which is duplicate content to a crawler.
+      This names the one that should be indexed, without blocking the other —
+      the Vercel origin stays usable for debugging a deploy in isolation.
+
+      An absolute URL on purpose: a relative canonical would resolve against
+      whichever origin served the page and so point each copy at itself,
+      which is the same as having no canonical at all.
+    -->
+    <link rel="canonical" href="https://victorvuleau.com/vixmix/" />
   </head>
   <body>
     <div id="root"></div>
